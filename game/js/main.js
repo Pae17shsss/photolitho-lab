@@ -4,6 +4,7 @@ import { UI, term } from "./ui.js";
 import { Sfx } from "./audio.js";
 import { STEPS, ORDERS, UPGRADES } from "./data.js";
 import * as GM from "./games.js";
+import { openAlbum, saveAlbum, loadAlbum } from "./album.js";
 
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -108,7 +109,9 @@ async function showBoard() {
     <div class="muted">Your fab today: ${t.L.name} · ${t.N.name} · ${t.K.name}</div>
     ${toolHtml(t)}
     <div class="olist">${items}</div>
+    ${loadAlbum() ? `<button class="btn indigo wide" id="bAlbum" style="margin-bottom:10px">🔍 Last wafer: Before / After · <span class="zh" style="color:#ffd27a">前後對比</span></button>` : ""}
     <div class="row"><button class="btn amber grow" id="bShop">Upgrade the fab ⚙</button><button class="btn ghost" id="bHelp">?</button></div>`);
+  const ba = c.querySelector("#bAlbum"); if (ba) ba.onclick = () => openAlbum(loadAlbum());
   c.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { Sfx.click(); runOrder(ORDERS[+b.dataset.go]); }));
   c.querySelectorAll(".oitem.locked").forEach((el) => (el.onclick = () => { Sfx.fail(); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }));
   c.querySelector("#bShop").onclick = () => { Sfx.click(); showShop(); };
@@ -177,6 +180,9 @@ async function runOrder(order) {
   const G = { W, tool: t, order, results: {}, metrics: {}, auto: AUTO || !!TEST };
   W.hacimi.emote("wave", 1.5);
   UI.tracker(0);
+  // before/after album: picture of the raw wafer, then one after every step
+  const album = { chip: order.chip, client: order.client, target: order.target, snaps: [w.snapshot(512, { dust: 14 })], metrics: {} };
+  G.album = album;
   for (let i = 0; i < STEPS.length; i++) {
     const s = STEPS[i];
     UI.tracker(i, STEPS.map((x) => G.results[x.k]));
@@ -192,9 +198,14 @@ async function runOrder(order) {
     else r = await GM[s.k](G);
     G.results[s.k] = r;
     Object.assign(G.metrics, r.metrics || {});
+    album.snaps.push(w.snapshot());
     if (TEST && s.k === TEST) return;
   }
   UI.tracker(STEPS.length, STEPS.map((x) => G.results[x.k]));
+  const m = G.metrics;
+  album.metrics = { thick: m.thick, ratio: m.ratio != null ? m.ratio : m.cd ? m.cd / order.target : 1, depth: m.depth, focus: m.focus, overlay: m.overlay, tol: m.tol };
+  album.when = Date.now();
+  saveAlbum(album);
   UI.hush();
   await report(G);
 }
@@ -232,7 +243,9 @@ async function report(G) {
     <table class="report">${rows}</table>
     <div class="formula" style="background:#23395b"><span>Payment from ${order.client}</span><span class="v">+$${pay.toLocaleString()}</span></div>
     <div class="row" style="gap:8px;margin:6px 0 10px"><img src="assets/hacimi_${stars >= 2 ? "happy" : "think"}.png" alt="" style="width:52px;height:52px;object-fit:contain"><div class="muted" style="font-size:13px">${stars === 3 ? "Three stars! The customer is thrilled. Let's upgrade the fab and chase smaller lines!" : stars >= 1 ? "Chips delivered! Which step can we do better next time?" : "Low yield… every engineer learns this way. Try again!"}</div></div>
+    <button class="btn indigo wide" id="rAlbum" style="margin-bottom:10px">🔍 Before / After · <span class="zh" style="color:#ffd27a">前後對比</span> <span style="font-weight:400;font-style:italic;color:#c9c2ff">qiánhòu duìbǐ</span></button>
     <div class="row"><button class="btn amber grow" id="rShop">Upgrade the fab ⚙</button><button class="btn grow" id="rNext">Orders ▶</button></div>`);
+  c.querySelector("#rAlbum").onclick = () => openAlbum(G.album);
   const ss = c.querySelectorAll(".bigstars span");
   for (let i = 0; i < 3; i++) setTimeout(() => { if (i < stars) { ss[i].classList.add("lit"); Sfx.tone(880 + i * 220, 0.25, "triangle", 0.22); } }, 500 + i * 350);
   const yv = c.querySelector("#yv"), t0 = performance.now();
@@ -264,4 +277,4 @@ function ending() {
 
 // testing hook
 if (AUTO || TEST) window.__W = W;
-if (AUTO || TEST) window.__game = { runOrder: (i) => runOrder(ORDERS[i]), showBoard, showShop, save: () => save, tool };
+if (AUTO || TEST) window.__game = { openAlbum: () => openAlbum(loadAlbum()), runOrder: (i) => runOrder(ORDERS[i]), showBoard, showShop, save: () => save, tool };

@@ -212,6 +212,29 @@ export class Wafer {
     }
   }
   clearDust() { this.dust.forEach((d) => this.group.remove(d)); this.dust = []; }
+  // flat top-view picture of the wafer (for the before/after album). dust = number of fake particles to draw.
+  snapshot(size = 512, { dust = 0 } = {}) {
+    this.redraw();
+    const c = document.createElement("canvas"); c.width = c.height = size;
+    const g = c.getContext("2d"), C = size / 2, R = C - 8;
+    g.fillStyle = "#1e2027"; g.fillRect(0, 0, size, size);
+    const gr = g.createLinearGradient(0, 0, size, size);
+    gr.addColorStop(0, "#e3e6ee"); gr.addColorStop(0.45, "#a3abbc"); gr.addColorStop(0.7, "#c8cedb"); gr.addColorStop(1, "#8f97a8");
+    g.save(); g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fillStyle = gr; g.fill(); g.clip();
+    g.drawImage(this.cv, C - R, C - R, R * 2, R * 2);
+    if (dust) {
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < dust; k++) {
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * R * 0.85, x = C + Math.cos(a) * rr, y = C + Math.sin(a) * rr, s = size * (0.012 + rnd() * 0.01);
+        g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(x + s * 0.4, y + s * 0.5, s * 1.1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#2a2520"; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y - s * 0.2); g.lineTo(x + s * 0.5, y + s); g.lineTo(x - s * 0.7, y + s * 0.7); g.lineTo(x - s, y - s * 0.3); g.closePath(); g.fill();
+      }
+    }
+    g.restore();
+    g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 2; g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#1e2027"; g.beginPath(); g.arc(C, C + R, size * 0.014, 0, Math.PI * 2); g.fill(); // notch
+    return c.toDataURL("image/jpeg", 0.86);
+  }
   // ask for a redraw; the actual canvas paint + texture upload happens at most ~14×/s
   markDirty() { this.dirty = true; }
   update(dt) {
