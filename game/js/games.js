@@ -82,7 +82,7 @@ export async function clean(G) {
     <div class="row"><div><div class="big" id="dleft">${N}</div><div class="muted">dust left</div></div>
     <div class="grow muted">Swipe across the wafer to blast the dust with DI water. Get them all!</div></div>
     <div class="state warn" id="sClean">👆 Swipe over the glowing rings</div>`);
-  UI.hand("swipe", waferAt(W));
+  UI.hand("swipe", () => waferAt(W));
   let down = false, t = 0, touched = false;
   const T = 10;
   const hit = (e) => {
@@ -566,7 +566,7 @@ export async function strip(G) {
     <div class="row"><div class="grow"><div class="big" id="cov">0%</div><div class="muted">resist removed · aim for 97%+</div></div>
     <div class="grow muted">Swipe all over the wafer to burn the resist away and reveal your pattern.</div></div>
     <div class="state warn" id="sStrip">👆 Swipe over the purple resist</div>`);
-  UI.hand("swipe", waferAt(W));
+  UI.hand("swipe", () => waferAt(W));
   const mg = w.mask.getContext("2d"), SZ = w.SZ, K = SZ / 768;
   const small = document.createElement("canvas"); small.width = small.height = 64;
   const sg = small.getContext("2d", { willReadFrequently: true });

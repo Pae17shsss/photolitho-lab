@@ -66,6 +66,7 @@ function showTitle() {
   $("#title").style.display = "flex";
   $("#btnStart").onclick = async () => {
     Sfx.init(); Sfx.click(); Sfx.musicStart();
+    goLandscape();
     $("#title").style.display = "none";
     UI.money(save.money);
     if (!save.seenHelp) { await howTo(); save.seenHelp = true; persist(); }
@@ -74,9 +75,18 @@ function showTitle() {
   $("#btnHow").onclick = () => { Sfx.init(); Sfx.click(); howTo(); };
 }
 
+// phones: go full screen and lock to landscape where the browser allows it (Android Chrome); iPhone shows the rotate hint
+async function goLandscape() {
+  if (!matchMedia("(pointer:coarse)").matches) return;
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
+}
+$("#rotSkip") && ($("#rotSkip").onclick = () => document.body.classList.add("anyway"));
+$("#rotGo") && ($("#rotGo").onclick = () => goLandscape());
+
 function howTo() {
   return new Promise((res) => {
-    const c = UI.modal(`<div class="k"><b>■</b> HOW TO PLAY</div><h2>You run a cleanroom <span class="zh">無塵室</span></h2>
+    const c = UI.modal(`<div class="k"><b>■</b> HOW TO PLAY</div><h2>You run a cleanroom <span class="zh">無塵室</span> <span class="py">wúchénshì</span></h2>
       <p class="muted">Customers order chips. You take one wafer through all ten photolithography steps, one machine at a time. Each step is a quick hands-on challenge: swipe, hold, tap, drag.</p>
       <div class="formula"><span>Smallest line you can print</span><span class="v">R = k₁ · λ / NA</span></div>
       <p class="muted">Good work earns money. Spend it on the three knobs: <b>shorter light λ</b>, a <b>wider lens NA</b>, and <b>smarter tricks k₁</b>. Smaller R unlocks the next era, from 1985 to High-NA EUV.</p>
@@ -110,7 +120,7 @@ async function showBoard() {
     ${toolHtml(t)}
     <div class="olist">${items}</div>
     ${loadAlbum() ? `<button class="btn indigo wide" id="bAlbum" style="margin-bottom:10px">🔍 Last wafer: Before / After · <span class="zh" style="color:#ffd27a">前後對比</span></button>` : ""}
-    <div class="row"><button class="btn amber grow" id="bShop">Upgrade the fab ⚙</button><button class="btn ghost" id="bHelp">?</button></div>`);
+    <div class="row"><button class="btn amber grow" id="bShop">Upgrade the fab ⚙</button><button class="btn ghost" id="bHelp">?</button></div>`, { wide: true });
   const ba = c.querySelector("#bAlbum"); if (ba) ba.onclick = () => openAlbum(loadAlbum());
   c.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { Sfx.click(); runOrder(ORDERS[+b.dataset.go]); }));
   c.querySelectorAll(".oitem.locked").forEach((el) => (el.onclick = () => { Sfx.fail(); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }));
@@ -142,14 +152,14 @@ function showShop() {
     <div class="muted">Money: <b>$${save.money.toLocaleString()}</b> · Depth of focus now ≈ ${fmtR(t.dof)} nm</div>
     ${toolHtml(t)}
     <div class="shop">
-      <h4>λ · Light source <span class="zh">光源</span> <span class="py">guāngyuán</span></h4>
-      ${UPGRADES.light.map((x, i) => opt("light", x, i, lightIdx, `λ = ${x.lambda} nm`)).join("")}
-      <h4>NA · Lens <span class="zh">數值孔徑</span> <span class="py">shùzhí kǒngjìng</span></h4>
-      ${lensList.map((x, i) => opt("lens", x, i, lensIdx, `NA = ${x.na}`)).join("")}
-      <h4>k₁ · Process tricks <span class="zh">製程技巧</span> <span class="py">zhìchéng jìqiǎo</span></h4>
-      ${UPGRADES.trick.map((x, i) => opt("trick", x, i, trickIdx, `k₁ = ${x.k1}`)).join("")}
+      <div class="sg"><h4>λ · Light source <span class="zh">光源</span> <span class="py">guāngyuán</span></h4>
+      ${UPGRADES.light.map((x, i) => opt("light", x, i, lightIdx, `λ = ${x.lambda} nm`)).join("")}</div>
+      <div class="sg"><h4>NA · Lens <span class="zh">數值孔徑</span> <span class="py">shùzhí kǒngjìng</span></h4>
+      ${lensList.map((x, i) => opt("lens", x, i, lensIdx, `NA = ${x.na}`)).join("")}</div>
+      <div class="sg"><h4>k₁ · Process tricks <span class="zh">製程技巧</span> <span class="py">zhìchéng jìqiǎo</span></h4>
+      ${UPGRADES.trick.map((x, i) => opt("trick", x, i, trickIdx, `k₁ = ${x.k1}`)).join("")}</div>
     </div>
-    <button class="btn wide indigo" id="bBack">Back to orders</button>`);
+    <button class="btn wide indigo" id="bBack">Back to orders</button>`, { wide: true });
   c.querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => {
     const [cat, id] = b.dataset.buy.split(":");
     const item = UPGRADES[cat].find((x) => x.id === id);
@@ -237,14 +247,17 @@ async function report(G) {
   ].filter(Boolean).join(" · ");
   const c = UI.modal(`<div class="k"><b>■</b> ENGINEERING REPORT · <span class="zh">工程報告</span> <span class="py">gōngchéng bàogào</span></div>
     <h2>${order.chip}</h2>
+    <div class="cols"><div>
     <div class="bigstars"><span>★</span><span>★</span><span>★</span></div>
     <div class="formula"><span>Yield <span class="zh" style="color:#ffd27a">良率</span> liánglǜ</span><span class="v" id="yv">0%</span></div>
     <div class="muted" style="font-size:12px">${facts}</div>
-    <table class="report">${rows}</table>
     <div class="formula" style="background:#23395b"><span>Payment from ${order.client}</span><span class="v">+$${pay.toLocaleString()}</span></div>
     <div class="row" style="gap:8px;margin:6px 0 10px"><img src="assets/hacimi_${stars >= 2 ? "happy" : "think"}.png" alt="" style="width:52px;height:52px;object-fit:contain"><div class="muted" style="font-size:13px">${stars === 3 ? "Three stars! The customer is thrilled. Let's upgrade the fab and chase smaller lines!" : stars >= 1 ? "Chips delivered! Which step can we do better next time?" : "Low yield… every engineer learns this way. Try again!"}</div></div>
+    </div><div>
+    <table class="report">${rows}</table>
     <button class="btn indigo wide" id="rAlbum" style="margin-bottom:10px">🔍 Before / After · <span class="zh" style="color:#ffd27a">前後對比</span> <span style="font-weight:400;font-style:italic;color:#c9c2ff">qiánhòu duìbǐ</span></button>
-    <div class="row"><button class="btn amber grow" id="rShop">Upgrade the fab ⚙</button><button class="btn grow" id="rNext">Orders ▶</button></div>`);
+    <div class="row"><button class="btn amber grow" id="rShop">Upgrade the fab ⚙</button><button class="btn grow" id="rNext">Orders ▶</button></div>
+    </div></div>`, { wide: true });
   c.querySelector("#rAlbum").onclick = () => openAlbum(G.album);
   const ss = c.querySelectorAll(".bigstars span");
   for (let i = 0; i < 3; i++) setTimeout(() => { if (i < stars) { ss[i].classList.add("lit"); Sfx.tone(880 + i * 220, 0.25, "triangle", 0.22); } }, 500 + i * 350);

@@ -521,6 +521,8 @@ export class World {
     this.clock = new THREE.Timer(); this.clock.connect?.(document);
     this.time = 0;
     this.tickers = new Set();
+    // screen area covered by side docks (px): the camera re-centres the action in the free space
+    this.safe = { l: 0, r: 0, t: 0, b: 0 }; this._safe = { l: 0, r: 0, t: 0, b: 0 }; this._vo = { x: 0, y: 0 };
     this.raycaster = new THREE.Raycaster();
     this.resize();
     addEventListener("resize", () => this.resize());
@@ -571,8 +573,10 @@ export class World {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false);
     this.composer && this.composer.setSize(w, h);
+    this.vw = w; this.vh = h;
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 0.8 ? 55 : 42;
+    this._vo.x = this._vo.y = 1e9; // force re-apply of the view offset
     this.camera.updateProjectionMatrix();
   }
 
@@ -585,20 +589,28 @@ export class World {
   }
   overview(dur = 1.2) {
     this.orbit.on = true;
+    this.hacimi.group.visible = true;
     const portrait = this.camera.aspect < 0.8;
     return this.flyTo(new THREE.Vector3(0, portrait ? 9.5 : 7.2, portrait ? 14 : 10.5), new THREE.Vector3(0, 1.2, -2.2), dur);
   }
   focusMachine(i, opts = {}) {
     this.orbit.on = false;
+    this.hacimi.group.visible = false; // close-ups stay clean: Hacimi talks from the side dock instead
     const m = this.machines[i];
     const portrait = this.camera.aspect < 0.8;
-    const dist = (opts.dist || 1.45) * (portrait ? 1.75 : 1.1);
+    let dist = (opts.dist || 1.45) * (portrait ? 1.75 : 1.1);
+    // landscape with side docks: pull back a little if the free middle is narrow (phones)
+    if (!portrait && this.vw >= 640) {
+      const Wd = this.vw, l = Math.min(320, Math.max(210, 0.22 * Wd)) + 24, r = Math.min(400, Math.max(280, 0.3 * Wd)) + 24;
+      dist *= Math.min(1.6, Math.max(1, 0.62 / ((Wd - l - r) / Wd)));
+    }
     const height = (opts.height || 1.05) * (portrait ? 1.25 : 1);
     const local = new THREE.Vector3(opts.side || 0, m.slot.y + height, m.slot.z + dist);
     const pos = m.group.localToWorld(local);
     const look = m.slotW.clone(); look.y += (opts.lookUp || 0.02) - (portrait ? 0.32 : 0.12);
     // Hacimi stands beside the machine
-    const hp = m.group.localToWorld(new THREE.Vector3(-1.05, 0, 0.95));
+    // stand beside / slightly behind the machine so he never blocks the camera (his 2D portrait is in the speech dock)
+    const hp = m.group.localToWorld(new THREE.Vector3(-2.4, 0, -0.9));
     this.hacimi.goTo(hp); this.hacimi.lookAt(pos);
     return this.flyTo(pos, look, opts.dur || 1.0);
   }
@@ -674,11 +686,21 @@ export class World {
     this.wafer.update(dt);
     this.hacimi.update(dt, t);
     this.particles.update(dt);
+    this.applySafe(dt);
     if (this.renderer.shadowMap.enabled && (++this.q.frame & 1)) this.renderer.shadowMap.needsUpdate = true;
     this.composer.render();
     if (this.onFrame) this.onFrame(dt, t);
   }
 
+  applySafe(dt) {
+    const s = this._safe, T = this.safe, k = 1 - Math.exp(-dt * 9);
+    s.l += (T.l - s.l) * k; s.r += (T.r - s.r) * k; s.t += (T.t - s.t) * k; s.b += (T.b - s.b) * k;
+    const x = (s.r - s.l) / 2, y = (s.b - s.t) / 2, vo = this._vo;
+    if (Math.abs(x - vo.x) < 0.3 && Math.abs(y - vo.y) < 0.3) return;
+    vo.x = x; vo.y = y;
+    if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(this.vw, this.vh, x, y, this.vw, this.vh);
+  }
   // watch the real frame time; if the phone struggles for ~1.5 s, drop one quality tier (never goes back up)
   adapt(raw) {
     const q = this.q;

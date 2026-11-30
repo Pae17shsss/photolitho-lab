@@ -105,10 +105,12 @@ export function openAlbum(album, { live = false } = {}) {
     <div class="k"><b>■</b> BEFORE / AFTER · <span class="zh">前後對比</span> <span class="py">qiánhòu duìbǐ</span></div>
     <h2>What did the process change?</h2>
     <div class="muted">${album.chip || ""}${album.target ? ` · target ${album.target} nm` : ""}${live ? " · so far" : ""}</div>
+    <div class="cols"><div>
     <div class="seg"><button data-v="wafer" class="on">Whole wafer · <span class="zh">晶圓</span> <span class="py">jīngyuán</span></button><button data-v="die">Zoom one chip · <span class="zh">晶粒</span> <span class="py">jīnglì</span></button></div>
     <div class="cmp" id="cmp"><div class="ly"><img id="imA" alt="before"></div><div class="ly clipB" id="clipB"><img id="imB" alt="after"></div>
       <div class="bar" id="cbar"><i>◀ ▶</i></div><span class="lb a" id="lbA"></span><span class="lb b" id="lbB"></span></div>
     <div class="muted" style="text-align:center;margin:4px 0 8px">Drag the white handle to compare · <span class="zh">拖動比較</span> <span class="py">tuōdòng bǐjiào</span></div>
+    </div><div>
     <div class="note" id="anote"></div>
     <div class="k" style="margin-top:10px">SIDE VIEW · <span class="zh">剖面圖</span> <span class="py">pōumiàntú</span></div>
     <div class="xs2"><div><div class="xl" id="xlA"></div><canvas id="xsA" width="320" height="130"></canvas></div><div><div class="xl" id="xlB"></div><canvas id="xsB" width="320" height="130"></canvas></div></div>
@@ -116,6 +118,7 @@ export function openAlbum(album, { live = false } = {}) {
     <div class="k" style="margin-top:10px">TAP A STEP TO SEE WHAT IT CHANGED</div>
     <div class="film" id="film">${snaps.map((s, i) => s ? `<button data-i="${i}"><img src="${s}" alt=""><span>${i === 0 ? "Raw" : i}<br><b class="zh">${STAGES[i].zh}</b></span></button>` : "").join("")}</div>
     <div class="row" style="margin-top:10px"><button class="btn ghost grow" id="aFull">Raw → ${last === 10 ? "Finished" : "Now"}</button><button class="btn indigo grow" id="aClose">Close ✕</button></div>
+    </div></div>
   </div>`;
   el.classList.add("show");
   const cmp = $("#cmp", el), clipB = $("#clipB", el), bar = $("#cbar", el);

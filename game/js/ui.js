@@ -3,6 +3,7 @@ import { STEPS, MACHINES } from "./data.js";
 import { Sfx } from "./audio.js";
 
 const $ = (s) => document.querySelector(s);
+export const isLand = () => matchMedia("(orientation: landscape) and (min-width: 640px)").matches;
 export const term = (en, zh, py) => `<span class="term">${en} · <span class="zh">${zh}</span> <span class="py">${py}</span></span>`;
 
 const ACTS = {
@@ -17,6 +18,7 @@ export const UI = {
   say(text, { pose = "wave", termHtml = "", quiet = false } = {}) {
     const b = $("#bubble");
     b.style.display = "flex";
+    requestAnimationFrame(() => this.placeBubble());
     $("#hacimiImg").src = `assets/hacimi_${pose}.png`;
     $("#sayTerm").innerHTML = termHtml;
     const el = $("#sayText");
@@ -33,11 +35,25 @@ export const UI = {
       }, 22);
     });
   },
-  hush() { $("#bubble").style.display = "none"; },
+  hush() { $("#bubble").style.display = "none"; this.placeBubble(); },
+  // portrait: bubble sits above the bottom panel. landscape: bubble = left dock, panel = right dock,
+  // and the 3D camera is told how much of the screen they cover so the wafer stays visible in the middle.
   placeBubble() {
-    const p = $("#panel");
-    const h = p.classList.contains("show") ? p.getBoundingClientRect().height : 0;
-    $("#bubble").style.bottom = `${h + 10}px`;
+    const p = $("#panel"), b = $("#bubble"), shown = p.classList.contains("show"), bub = b.style.display !== "none" && b.style.display !== "";
+    const W = this.world;
+    if (isLand()) {
+      b.style.bottom = "";
+      if (W) {
+        const tb = $("#topbar"), top = tb.style.display === "flex" ? tb.getBoundingClientRect().bottom + 6 : 0;
+        W.safe.l = bub ? b.getBoundingClientRect().width + 24 : 0;
+        W.safe.r = shown ? p.getBoundingClientRect().width + 24 : 0;
+        W.safe.t = top; W.safe.b = 0;
+      }
+    } else {
+      const h = shown ? p.getBoundingClientRect().height : 0;
+      b.style.bottom = `${h + 10}px`;
+      if (W) W.safe.l = W.safe.r = W.safe.t = W.safe.b = 0;
+    }
   },
 
   panel(html) {
@@ -47,25 +63,32 @@ export const UI = {
     requestAnimationFrame(() => this.placeBubble());
     return p;
   },
-  closePanel() { this.hand(null); $("#panel").classList.remove("show"); setTimeout(() => this.placeBubble(), 50); },
+  closePanel() { this.hand(null); $("#panel").classList.remove("show"); this.placeBubble(); setTimeout(() => this.placeBubble(), 50); },
 
   // ---- step indicators ----
   // gesture hint: kind = "tap" | "press" | "swipe" | "dragxy" | "dragv"; at = element or {x,y}
   hand(kind, at) {
     let h = $("#hand");
     clearTimeout(this._ht);
-    if (!kind) { if (h) h.className = ""; return; }
+    if (!kind) { this._hTok = null; if (h) h.className = ""; return; }
     if (!h) { h = document.createElement("div"); h.id = "hand"; h.innerHTML = `<div class="paw">👆</div><div class="lb"></div>`; document.body.appendChild(h); }
     const LB = { tap: "TAP", press: "HOLD", swipe: "SWIPE", dragxy: "DRAG", dragv: "DRAG ↕" };
-    // wait for the panel slide-in so element rects are final
+    // follows its target every frame (panels slide in, the camera re-centres), at = element | {x,y} | () => {x,y}
+    const pos = () => {
+      if (at instanceof Element) { const r = at.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.55 }; }
+      return typeof at === "function" ? at() : at;
+    };
+    const tok = (this._hTok = {});
+    const follow = () => {
+      if (this._hTok !== tok) return;
+      const p = pos(); h.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
+      requestAnimationFrame(follow);
+    };
     this._ht = setTimeout(() => {
-      let x, y;
-      if (at instanceof Element) { const r = at.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height * 0.55; }
-      else ({ x, y } = at);
-      h.style.left = x + "px"; h.style.top = y + "px";
       h.querySelector(".lb").textContent = LB[kind] || "";
       h.className = "show " + kind;
-    }, 450);
+      follow();
+    }, 300);
   },
   // big "STEP n/10" banner with the action to perform
   banner(i) {
@@ -107,10 +130,10 @@ export const UI = {
     clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove("show"), 1500);
   },
 
-  modal(html) {
+  modal(html, { wide = false } = {}) {
     this.hush();
     const m = $("#modal");
-    m.innerHTML = `<div class="card">${html}</div>`;
+    m.innerHTML = `<div class="card${wide ? " wide" : ""}">${html}</div>`;
     m.classList.add("show");
     return m.querySelector(".card");
   },
@@ -148,6 +171,7 @@ export const UI = {
     box.innerHTML = MACHINES.map((m) => `<div class="tag">${m.name} <span class="zh">${m.zh}</span></div>`).join("");
     this.tagEls = [...box.children];
     this.world = world;
+    addEventListener("resize", () => setTimeout(() => this.placeBubble(), 60));
   },
   updateTags(show) {
     if (!this.tagEls) return;
