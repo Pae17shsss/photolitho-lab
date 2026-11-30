@@ -292,12 +292,14 @@ class Hacimi {
     });
     g.scale.setScalar(1.15);
     this.head = head; this.group = g;
+    g.rotation.order = "YXZ"; // so leaning tilts relative to where he faces
+    this.baseY = 0; this.stance = "idle"; this._hx = 0; this._gx = 0;
     this.pos = new THREE.Vector3(0, 0, 3.2); this.from = this.pos.clone(); this.to = this.pos.clone(); this.moveT = 1;
     this.mood = "idle"; this.moodT = 0; this.blinkT = 2; this.face = new THREE.Vector3(0, 1, 6);
     g.position.copy(this.pos);
     scene.add(g);
   }
-  goTo(v) { this.from.copy(this.group.position); this.to.copy(v); this.moveT = 0; }
+  goTo(v, baseY = 0) { this.from.copy(this.group.position); this._fromY = this.group.position.y; this.to.copy(v); this.moveT = 0; this.baseY = baseY; }
   emote(m, dur = 1.4) { this.mood = m; this.moodT = dur; }
   lookAt(v) { this.face.copy(v); }
   update(dt, t) {
@@ -306,8 +308,8 @@ class Hacimi {
       this.moveT = Math.min(1, this.moveT + dt / 0.9);
       const k = ease(this.moveT);
       g.position.lerpVectors(this.from, this.to, k);
-      g.position.y = Math.abs(Math.sin(this.moveT * Math.PI * 3)) * 0.25 * (1 - this.moveT * 0.3);
-    } else g.position.y = 0;
+      g.position.y = this.baseY * k + this._fromY * (1 - k) + Math.abs(Math.sin(this.moveT * Math.PI * 3)) * 0.25 * (1 - this.moveT * 0.3);
+    } else g.position.y = this.baseY;
     const ang = Math.atan2(this.face.x - g.position.x, this.face.z - g.position.z);
     g.rotation.y += (ang - g.rotation.y) * Math.min(1, dt * 6);
     // idle bob
@@ -321,7 +323,15 @@ class Hacimi {
     // moods
     if (this.moodT > 0) this.moodT -= dt; else this.mood = "idle";
     const [L, R] = this.arms;
-    if (this.mood === "cheer") {
+    L.rotation.x = R.rotation.x = 0;
+    let hx = 0, gx = 0, hy = 0;
+    if (this.mood === "point") {
+      // points at the wafer in front of him, bouncing a little
+      L.rotation.z = 0.3; R.rotation.z = -0.35; R.rotation.x = -1.45 + Math.sin(t * 9) * 0.1;
+      hx = 0.28; gx = 0.06; hy = Math.sin(t * 3) * 0.12;
+      this.mouth.rotation.z = Math.PI;
+      g.position.y += Math.abs(Math.sin(t * 6)) * 0.03;
+    } else if (this.mood === "cheer") {
       g.position.y += Math.abs(Math.sin(t * 10)) * 0.18;
       L.rotation.z = -2.4 + Math.sin(t * 14) * 0.3; R.rotation.z = 2.4 - Math.sin(t * 14) * 0.3;
       this.mouth.rotation.z = Math.PI;
@@ -332,10 +342,21 @@ class Hacimi {
       this.mouth.rotation.z = 0;
     } else if (this.mood === "think") {
       L.rotation.z = 0.35; R.rotation.z = 1.9; this.head.rotation.z = -0.2;
+    } else if (this.stance === "lean") {
+      // elbows on the machine, watching the wafer; every few seconds he glances up at the player
+      const glance = Math.sin(t * 0.8 + 1.3) > 0.72;
+      L.rotation.x = -1.3 + Math.sin(t * 1.7) * 0.04; R.rotation.x = -1.3 + Math.sin(t * 1.7 + 1) * 0.04;
+      L.rotation.z = 0.12; R.rotation.z = -0.12;
+      R.rotation.x += Math.max(0, Math.sin(t * 7)) * (Math.sin(t * 0.5) > 0.6 ? 0.12 : 0); // little finger tap
+      hx = glance ? -0.06 : 0.34; gx = 0.14; hy = glance ? 0 : Math.sin(t * 0.7) * 0.18;
+      this.mouth.rotation.z = Math.PI;
     } else {
       L.rotation.z = 0.35 + Math.sin(t * 2) * 0.05; R.rotation.z = -0.35 - Math.sin(t * 2) * 0.05;
       this.mouth.rotation.z = Math.PI;
     }
+    const k = Math.min(1, dt * 6);
+    this._hx += (hx - this._hx) * k; this._gx += (gx - this._gx) * k;
+    this.head.rotation.x = this._hx; this.head.rotation.y += (hy - this.head.rotation.y) * k; g.rotation.x = this._gx;
   }
 }
 
@@ -453,6 +474,10 @@ function buildMachine(kind) {
   return { group: g, fx, slot };
 }
 
+// where Hacimi leans in close-ups (machine-local x, z offset from the wafer slot, standing height)
+// [x, z offset from the slot, height offset from the slot] — he stands on the tool's deck, behind the wafer's rim
+// 4th value = his size there (close-up cameras sit at different distances)
+const HAC_SPOT = { def: [0.5, -0.36, -0.04, 0.38], wet: [0.52, -0.34, -0.04, 0.36], scan: [0.62, -0.42, -0.04, 0.5], coat: [0.5, -0.36, -0.04, 0.38], dev: [0.5, -0.36, -0.04, 0.38], bake: [0.5, -0.36, -0.04, 0.38], etch: [0.5, -0.38, -0.04, 0.36], ash: [0.5, -0.38, -0.04, 0.36] };
 // ---------- the world ----------
 const UP = new THREE.Vector3(0, 1, 0);
 export class World {
@@ -589,13 +614,12 @@ export class World {
   }
   overview(dur = 1.2) {
     this.orbit.on = true;
-    this.hacimi.group.visible = true;
+    this.hacimi.group.visible = true; this.hacimi.stance = "idle"; this.hacimi.baseY = 0; this.hacimi.group.scale.setScalar(1.15);
     const portrait = this.camera.aspect < 0.8;
     return this.flyTo(new THREE.Vector3(0, portrait ? 9.5 : 7.2, portrait ? 14 : 10.5), new THREE.Vector3(0, 1.2, -2.2), dur);
   }
   focusMachine(i, opts = {}) {
     this.orbit.on = false;
-    this.hacimi.group.visible = false; // close-ups stay clean: Hacimi talks from the side dock instead
     const m = this.machines[i];
     const portrait = this.camera.aspect < 0.8;
     let dist = (opts.dist || 1.45) * (portrait ? 1.75 : 1.1);
@@ -608,10 +632,11 @@ export class World {
     const local = new THREE.Vector3(opts.side || 0, m.slot.y + height, m.slot.z + dist);
     const pos = m.group.localToWorld(local);
     const look = m.slotW.clone(); look.y += (opts.lookUp || 0.02) - (portrait ? 0.32 : 0.12);
-    // Hacimi stands beside the machine
-    // stand beside / slightly behind the machine so he never blocks the camera (his 2D portrait is in the speech dock)
-    const hp = m.group.localToWorld(new THREE.Vector3(-2.4, 0, -0.9));
-    this.hacimi.goTo(hp); this.hacimi.lookAt(pos);
+    // Hacimi leans on the back of the machine, beside the wafer, facing the player (never in front of the wafer)
+    const H = this.hacimi, off = HAC_SPOT[m.kind] || HAC_SPOT.def;
+    const hp = m.group.localToWorld(new THREE.Vector3(off[0], 0, m.slot.z + off[1]));
+    H.group.visible = true; H.group.scale.setScalar(off[3] * (portrait ? 1.25 : 1));
+    H.goTo(hp, m.slotW.y + off[2]); H.lookAt(pos); H.stance = "lean"; H.emote("point", 2.6);
     return this.flyTo(pos, look, opts.dur || 1.0);
   }
   // move the wafer along an arc to a machine slot
@@ -722,4 +747,4 @@ export class World {
   }
 }
 
-export { WAFER_R, THREE };
+export { WAFER_R, THREE, Hacimi, buildMachine, Particles, sprite };
