@@ -167,6 +167,7 @@ export const UI = {
   // set a button's look + label (only touches the DOM when something changed)
   btnState(btn, cls = "", label = null, prog = null) {
     if (!btn) return;
+    if (label != null && this.world && (cls === "go" || cls === "warn")) this.world.hacimi.react(cls);
     if (btn._base == null) btn._base = btn.className.replace(/\b(cue|go|warn|dim|held)\b/g, "").replace(/\s+/g, " ").trim();
     const key = cls + "|" + label;
     if (btn._key !== key) {

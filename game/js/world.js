@@ -293,12 +293,99 @@ class Hacimi {
     g.scale.setScalar(1.15);
     this.head = head; this.group = g;
     g.rotation.order = "YXZ"; // so leaning tilts relative to where he faces
+    this.buildProps(ink);
     this.baseY = 0; this.stance = "idle"; this._hx = 0; this._gx = 0;
     this.pos = new THREE.Vector3(0, 0, 3.2); this.from = this.pos.clone(); this.to = this.pos.clone(); this.moveT = 1;
     this.mood = "idle"; this.moodT = 0; this.blinkT = 2; this.face = new THREE.Vector3(0, 1, 6);
     g.position.copy(this.pos);
     scene.add(g);
   }
+  // little hand-held props for each station (held in the screen-left hand, the one nearest the wafer)
+  buildProps(ink) {
+    const hand = new THREE.Group(); hand.position.y = -0.27; hand.scale.setScalar(1.7); this.arms[0].add(hand); // props read at his small close-up size
+    const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, ...o });
+    const add = (parent, geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); parent.add(m); return m; };
+    const P = (this.props = {});
+    // spray gun (clean)
+    P.spray = new THREE.Group(); add(P.spray, new THREE.BoxGeometry(0.1, 0.13, 0.08), M(0x4fa8e8), 0, -0.06, 0); add(P.spray, new THREE.CylinderGeometry(0.016, 0.016, 0.08, 10), M(0xd8dce4, { metalness: 0.6 }), 0, -0.16, 0); add(P.spray, new THREE.BoxGeometry(0.03, 0.06, 0.03), M(0x1b1b1f), 0.05, -0.02, 0);
+    // beaker (develop)
+    P.beaker = new THREE.Group(); add(P.beaker, new THREE.CylinderGeometry(0.065, 0.06, 0.15, 18, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xd8f2ff, transparent: true, opacity: 0.55, roughness: 0.05, side: THREE.DoubleSide }), 0, -0.07, 0);
+    add(P.beaker, new THREE.CylinderGeometry(0.058, 0.055, 0.1, 18), M(0x2f9ee0, { emissive: 0x0f5a8a, emissiveIntensity: 0.5 }), 0, -0.04, 0);
+    add(P.beaker, new THREE.TorusGeometry(0.065, 0.008, 6, 24), M(0x23395b), 0, -0.145, 0, Math.PI / 2);
+    // magnifier (align)
+    P.mag = new THREE.Group(); add(P.mag, new THREE.CylinderGeometry(0.014, 0.014, 0.09, 8), M(0x6b4a2a), 0, -0.03, 0); add(P.mag, new THREE.TorusGeometry(0.075, 0.014, 8, 24), M(0x1b1b1f, { metalness: 0.5 }), 0, -0.15, 0);
+    add(P.mag, new THREE.CircleGeometry(0.07, 24), new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.45, roughness: 0, side: THREE.DoubleSide }), 0, -0.15, 0);
+    // thermometer (bakes)
+    P.thermo = new THREE.Group(); add(P.thermo, new THREE.CylinderGeometry(0.016, 0.016, 0.22, 10), M(0xffffff), 0, -0.1, 0); add(P.thermo, new THREE.SphereGeometry(0.03, 12, 10), M(0xe5331a, { emissive: 0x801000, emissiveIntensity: 0.5 }), 0, -0.22, 0);
+    add(P.thermo, new THREE.CylinderGeometry(0.008, 0.008, 0.15, 6), M(0xe5331a), 0, -0.14, 0.012);
+    // hand fan (strip)
+    P.fan = new THREE.Group(); add(P.fan, new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8), M(0x6b4a2a), 0, -0.04, 0); add(P.fan, new THREE.CylinderGeometry(0.11, 0.11, 0.012, 24), M(0xf6a5c0), 0, -0.17, 0, Math.PI / 2);
+    Object.values(P).forEach((g) => { g.visible = false; hand.add(g); });
+    this.hand = hand;
+    // goggles (expose) and a sweat drop (bakes) live on the head
+    const gog = new THREE.Group(), lens = new THREE.MeshPhysicalMaterial({ color: 0x3a2a6a, roughness: 0.1, clearcoat: 1, emissive: 0x6a3cd0, emissiveIntensity: 0.25 });
+    [-1, 1].forEach((sd) => add(gog, new THREE.CylinderGeometry(0.075, 0.075, 0.04, 20), lens, 0.1 * sd, 0.0, 0.37, Math.PI / 2));
+    add(gog, new THREE.BoxGeometry(0.08, 0.025, 0.02), ink, 0, 0.0, 0.39); add(gog, new THREE.TorusGeometry(0.33, 0.018, 6, 30, Math.PI), ink, 0, 0.0, 0.0, Math.PI / 2);
+    gog.visible = false; this.head.add(gog); P.goggles = gog;
+    const sweat = add(this.head, new THREE.SphereGeometry(0.035, 12, 10), M(0x8fd6ff, { transparent: true, opacity: 0.9, emissive: 0x2a6a90, emissiveIntensity: 0.3 }), 0.26, 0.12, 0.24); sweat.scale.set(1, 1.5, 1); sweat.visible = false; P.sweat = sweat;
+    this.act = null; this._fxT = 0;
+  }
+  actPose(t, dt, L, R) {
+    const g = this.group, a = this.act, P = this.props;
+    const glance = Math.sin(t * 0.8 + 1.3) > 0.78; // every few seconds he looks up at the player
+    let hx = glance ? -0.05 : 0.28, gx = 0.08, hy = glance ? 0 : -0.38;
+    this.mouth.rotation.z = Math.PI;
+    if (a === "spray") {
+      const sq = (t * 1.6) % 1 < 0.35; // squeeze the trigger in bursts
+      L.rotation.z = -1.15 + (sq ? Math.sin(t * 40) * 0.05 : 0); L.rotation.x = -0.55; R.rotation.z = 0.7; R.rotation.x = 0.2;
+      if (sq) this.fx("spray", P.spray, 0.06);
+    } else if (a === "twirl") {
+      // finger twirl like the spin coater, body sways with it
+      R.rotation.z = 2.0 + Math.cos(t * 12) * 0.35; R.rotation.x = Math.sin(t * 12) * 0.35; L.rotation.z = 0.65; L.rotation.x = 0.15;
+      g.rotation.z = Math.sin(t * 6) * 0.06; hy = Math.sin(t * 6) * 0.25; hx = 0.12;
+    } else if (a === "heat") {
+      // thermometer up, fanning his face, sweat drop sliding down
+      L.rotation.z = -2.25; L.rotation.x = -0.2; R.rotation.z = 2.25 + Math.sin(t * 18) * 0.32; R.rotation.x = -0.55;
+      const k = (t * 0.9) % 1; P.sweat.position.y = 0.14 - k * 0.12; P.sweat.material.opacity = 0.95 * (1 - k * 0.7);
+      hx = 0.05; hy = -0.15;
+    } else if (a === "inspect") {
+      // magnifier to the wafer, leaning in, scanning left-right
+      L.rotation.z = -0.95 + Math.sin(t * 1.6) * 0.12; L.rotation.x = -0.95; R.rotation.z = 0.6; R.rotation.x = 0.25;
+      gx = glance ? 0.12 : 0.26; hx = glance ? 0 : 0.36; hy = glance ? 0 : -0.42 + Math.sin(t * 1.6) * 0.12;
+    } else if (a === "shades") {
+      // UV goggles on, hand shading his eyes, bracing for the flash
+      L.rotation.z = -2.45; L.rotation.x = -0.65; R.rotation.z = 0.55 + Math.sin(t * 3) * 0.05; R.rotation.x = 0.2;
+      hx = 0.18; hy = -0.3; g.position.y += Math.abs(Math.sin(t * 2.5)) * 0.015;
+    } else if (a === "pour") {
+      // pouring developer from a beaker
+      L.rotation.z = -1.25; L.rotation.x = -0.5; P.beaker.rotation.z = 0.5 + Math.sin(t * 1.4) * 0.35; R.rotation.z = 0.7;
+      if (P.beaker.rotation.z > 0.7) this.fx("pour", P.beaker, 0.12);
+    } else if (a === "shield") {
+      // covering his ears from the plasma hum, peeking at the wafer
+      L.rotation.z = -2.7; R.rotation.z = 2.7; L.rotation.x = R.rotation.x = -0.15;
+      this.head.rotation.z = Math.sin(t * 22) * 0.04; hy = -0.3 + Math.sin(t * 0.9) * 0.25; hx = 0.18;
+      this.eyes.forEach((e) => (e.scale.y = Math.sin(t * 0.9) > 0.3 ? 0.35 : e.scale.y));
+    } else if (a === "fan") {
+      // fanning the smoke away while the resist burns
+      L.rotation.z = -1.3 + Math.sin(t * 13) * 0.45; L.rotation.x = -0.35; R.rotation.z = 0.7; R.rotation.x = 0.2;
+      if (Math.sin(t * 13) > 0.8) this.fx("smoke", P.fan, 0.15);
+    }
+    this._look = { hx, gx, hy };
+  }
+  fx(kind, obj, every) {
+    const now = performance.now() / 1000;
+    if (!this.onFx || now - this._fxT < every) return;
+    this._fxT = now; obj.updateWorldMatrix(true, false);
+    this.onFx(kind, obj.localToWorld(new THREE.Vector3(0, -0.18, 0)));
+  }
+  // what he does at a station: spray | twirl | heat | inspect | shades | pour | shield | fan | null
+  setAct(a) {
+    this.act = a || null;
+    const P = this.props, show = { spray: ["spray"], heat: ["thermo", "sweat"], inspect: ["mag"], shades: ["goggles"], pour: ["beaker"], fan: ["fan"] }[a] || [];
+    Object.entries(P).forEach(([k, g]) => (g.visible = show.includes(k)));
+  }
+  // react to the game: "go" = right moment (point at the button), "warn" = too late (panic)
+  react(cls) { if (cls === "go") this.emote("hurry", 0.35); else if (cls === "warn") this.emote("panic", 0.35); }
   goTo(v, baseY = 0) { this.from.copy(this.group.position); this._fromY = this.group.position.y; this.to.copy(v); this.moveT = 0; this.baseY = baseY; }
   emote(m, dur = 1.4) { this.mood = m; this.moodT = dur; }
   lookAt(v) { this.face.copy(v); }
@@ -331,6 +418,16 @@ class Hacimi {
       hx = 0.28; gx = 0.06; hy = Math.sin(t * 3) * 0.12;
       this.mouth.rotation.z = Math.PI;
       g.position.y += Math.abs(Math.sin(t * 6)) * 0.03;
+    } else if (this.mood === "hurry") {
+      // bouncing and pointing at the control panel (screen right): "now, now!"
+      R.rotation.z = 1.45 + Math.sin(t * 16) * 0.22; R.rotation.x = -0.35; L.rotation.z = -0.5 - Math.abs(Math.sin(t * 8)) * 0.4;
+      g.position.y += Math.abs(Math.sin(t * 12)) * 0.07; hy = 0.45; hx = -0.05;
+      this.mouth.rotation.z = Math.PI;
+    } else if (this.mood === "panic") {
+      // hands on his head, shaking
+      L.rotation.z = -2.75; R.rotation.z = 2.75; L.rotation.x = R.rotation.x = -0.25;
+      this.head.rotation.z = Math.sin(t * 34) * 0.14; hy = Math.sin(t * 9) * 0.3;
+      this.mouth.rotation.z = 0;
     } else if (this.mood === "cheer") {
       g.position.y += Math.abs(Math.sin(t * 10)) * 0.18;
       L.rotation.z = -2.4 + Math.sin(t * 14) * 0.3; R.rotation.z = 2.4 - Math.sin(t * 14) * 0.3;
@@ -342,6 +439,9 @@ class Hacimi {
       this.mouth.rotation.z = 0;
     } else if (this.mood === "think") {
       L.rotation.z = 0.35; R.rotation.z = 1.9; this.head.rotation.z = -0.2;
+    } else if (this.act) {
+      this.actPose(t, dt, L, R);
+      ({ hx, gx, hy } = this._look);
     } else if (this.stance === "lean") {
       // elbows on the machine, watching the wafer; every few seconds he glances up at the player
       const glance = Math.sin(t * 0.8 + 1.3) > 0.72;
@@ -467,7 +567,7 @@ function buildMachine(kind) {
     const plasma = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), plasmaMat); plasma.position.set(0, 1.06, 0.35); plasma.scale.y = 0.6; g.add(plasma);
     const light = new THREE.PointLight(color, 0, 3); light.position.set(0, 1.3, 0.35); g.add(light);
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.025, 8, 48), glow(color, 0.4)); coil.rotation.x = Math.PI / 2; coil.position.set(0, 1.45, 0.35); g.add(coil);
-    fx.plasmaMat = plasmaMat; fx.plasma = plasma; fx.light = light; fx.coil = coil; fx.color = color;
+    fx.plasmaMat = plasmaMat; fx.plasma = plasma; fx.light = light; fx.coil = coil; fx.color = color; fx.dome = dome;
     fx.status = statusLight(g, 0.62, 0.84, 0.57);
     slot = new THREE.Vector3(0, 1.075, 0.35);
   }
@@ -477,7 +577,7 @@ function buildMachine(kind) {
 // where Hacimi leans in close-ups (machine-local x, z offset from the wafer slot, standing height)
 // [x, z offset from the slot, height offset from the slot] — he stands on the tool's deck, behind the wafer's rim
 // 4th value = his size there (close-up cameras sit at different distances)
-const HAC_SPOT = { def: [0.5, -0.36, -0.04, 0.38], wet: [0.52, -0.34, -0.04, 0.36], scan: [0.62, -0.42, -0.04, 0.5], coat: [0.5, -0.36, -0.04, 0.38], dev: [0.5, -0.36, -0.04, 0.38], bake: [0.5, -0.36, -0.04, 0.38], etch: [0.5, -0.38, -0.04, 0.36], ash: [0.5, -0.38, -0.04, 0.36] };
+const HAC_SPOT = { def: [0.5, -0.36, -0.04, 0.38], wet: [0.52, -0.34, -0.04, 0.36], scan: [0.62, -0.42, -0.04, 0.5], coat: [0.5, -0.36, -0.04, 0.38], dev: [0.5, -0.36, -0.04, 0.38], bake: [0.5, -0.36, -0.04, 0.38], etch: [0.9, -0.12, -0.04, 0.36], ash: [0.9, -0.12, -0.04, 0.36] };
 // ---------- the world ----------
 const UP = new THREE.Vector3(0, 1, 0);
 export class World {
@@ -532,6 +632,11 @@ export class World {
     this.wafer = new Wafer(this);
     this.wafer.group.position.copy(this.machines[0].slotW);
     this.hacimi = new Hacimi(this.scene);
+    this.hacimi.onFx = (k, p) => {
+      if (k === "spray") this.particles.burst(p, { count: 3, color: 0x9fdcff, speed: 0.35, up: -0.2, life: 0.45, gravity: -3, spread: 0.6 });
+      if (k === "pour") this.particles.burst(p, { count: 2, color: 0x5fd0ff, speed: 0.05, up: -0.4, life: 0.5, gravity: -4 });
+      if (k === "smoke") this.particles.burst(p, { count: 2, color: 0xcfc6b8, speed: 0.25, up: 0.5, life: 0.9, gravity: 0.4 });
+    };
 
     // post-processing
     this.composer = new EffectComposer(this.renderer);
@@ -614,7 +719,7 @@ export class World {
   }
   overview(dur = 1.2) {
     this.orbit.on = true;
-    this.hacimi.group.visible = true; this.hacimi.stance = "idle"; this.hacimi.baseY = 0; this.hacimi.group.scale.setScalar(1.15);
+    this.hacimi.group.visible = true; this.hacimi.stance = "idle"; this.hacimi.setAct(null); this.hacimi.baseY = 0; this.hacimi.group.scale.setScalar(1.15);
     const portrait = this.camera.aspect < 0.8;
     return this.flyTo(new THREE.Vector3(0, portrait ? 9.5 : 7.2, portrait ? 14 : 10.5), new THREE.Vector3(0, 1.2, -2.2), dur);
   }
@@ -706,7 +811,9 @@ export class World {
     // pods
     this.pods.forEach((o) => { const u = (o.o + t * 0.03) % 1; o.pod.position.copy(this.railCurve.getPointAt(u)); o.pod.position.y -= 0.22; });
     // machine idle fx
-    this.machines.forEach((m) => { if (m.fx.status) m.fx.status.material.emissiveIntensity = 2 + Math.sin(t * 3 + m.angle * 5) * 1; });
+    // status LEDs pulse softly; in close-ups they stay below the glow threshold so they can't haze over the wafer
+    const ledMax = this.orbit.on ? 2 : 0.9;
+    this.machines.forEach((m) => { if (m.fx.status) m.fx.status.material.emissiveIntensity = ledMax + Math.sin(t * 3 + m.angle * 5) * ledMax * 0.4; });
     this.tickers.forEach((fn) => fn(dt, t));
     this.wafer.update(dt);
     this.hacimi.update(dt, t);

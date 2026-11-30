@@ -204,13 +204,13 @@ async function runOrder(order) {
       await W.moveWafer(s.machine, G.auto ? 0.05 : 0.9);
     }
     if (TEST && s.k === TEST) G.auto = false;
-    if (!G.auto) UI.insp(W, s.k);
+    if (!G.auto) { UI.insp(W, s.k); W.hacimi.setAct({ clean: "spray", coat: "twirl", soft: "heat", align: "inspect", expose: "shades", peb: "heat", develop: "pour", hard: "heat", etch: "shield", strip: "fan" }[s.k]); }
     let r;
     if (s.k === "soft" || s.k === "peb" || s.k === "hard") r = await GM.bake(G, s.k);
     else r = await GM[s.k](G);
     G.results[s.k] = r;
     Object.assign(G.metrics, r.metrics || {});
-    UI.insp(null);
+    UI.insp(null); W.hacimi.setAct(null);
     album.snaps.push(w.snapshot()); album.states.push(stateOf(w));
     if (!G.auto) await UI.stepResult({ i, res: r, before: { img: album.snaps[i], st: album.states[i] }, after: { img: album.snaps[i + 1], st: album.states[i + 1] } });
     if (TEST && s.k === TEST) return;

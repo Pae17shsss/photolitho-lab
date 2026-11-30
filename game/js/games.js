@@ -503,6 +503,7 @@ export async function etch(G) {
   const { W } = G, w = W.wafer, m = W.machines[5];
   if (G.auto) return autoRun(G, "etch");
   await W.focusMachine(5, { dist: 1.25, height: 1.0 });
+  m.fx.dome.visible = false;
   UI.say(LINES.etch, { pose: "flashlight", termHtml: term("Plasma etch", "電漿蝕刻", "diànjiāng shíkè") });
   UI.panel(`${head("ic_bolt", "Etch", "蝕刻", "shíkè")}
     <div class="muted" style="margin-bottom:4px">Oxide etched <span id="ep" style="float:right;font-weight:800">ENDPOINT ○</span></div>
@@ -552,7 +553,7 @@ export async function etch(G) {
     return stop || t > 18;
   });
   hold.dispose(); Sfx.humStop();
-  m.fx.plasmaMat.opacity = 0; m.fx.light.intensity = 0; m.fx.coil.material.emissiveIntensity = 0.4;
+  m.fx.plasmaMat.opacity = 0; m.fx.light.intensity = 0; m.fx.coil.material.emissiveIntensity = 0.4; m.fx.dome.visible = true;
   let score;
   if (depth < 0.95) score = clamp(depth) * 0.6;
   else if (depth <= 1.08) score = 1;
@@ -569,7 +570,8 @@ export async function etch(G) {
 export async function strip(G) {
   const { W } = G, w = W.wafer, m = W.machines[6];
   if (G.auto) return autoRun(G, "strip");
-  await W.focusMachine(6, { dist: 1.0, height: 1.1 });
+  await W.focusMachine(6, { dist: 1.25, height: 1.0 }); // same angle as the etcher: keeps the light's reflection off the wafer
+  m.fx.dome.visible = false; // the glass dome's reflections washed out the wafer in close-up
   UI.say(LINES.strip, { pose: "happy", termHtml: term("Ashing", "灰化", "huīhuà") });
   UI.panel(`${head("ic_layers2", "Strip", "去光阻", "qù guāngzǔ")}${UI.timer("ts")}
     <div class="row"><div class="grow"><div class="big" id="cov">0%</div><div class="muted">resist removed · aim for 97%+</div></div>
@@ -591,7 +593,8 @@ export async function strip(G) {
     w.markDirty();
     last = { x, y };
     W.particles.burst(h.point, { count: 4, color: 0xff9a5a, speed: 0.3, up: 0.6, life: 0.5, gravity: 0.3 });
-    m.fx.plasmaMat.opacity = 0.22; m.fx.light.intensity = 1.6;
+    // a faint warm glow only, so the magenta resist and the pattern stay easy to read while it burns
+    m.fx.plasmaMat.opacity = 0.07; m.fx.light.intensity = 0.35;
     if (Math.random() < 0.15) Sfx.sizzle(0.25);
   };
   const pd = (e) => { down = true; last = null; UI.hand(null); paint(e); }, pm = (e) => { if (down) paint(e); }, pu = () => { down = false; last = null; };
@@ -621,7 +624,7 @@ export async function strip(G) {
   });
   W.canvas.removeEventListener("pointerdown", pd); removeEventListener("pointermove", pm); removeEventListener("pointerup", pu);
   cover = measure();
-  m.fx.plasmaMat.opacity = 0; m.fx.light.intensity = 0;
+  m.fx.plasmaMat.opacity = 0; m.fx.light.intensity = 0; m.fx.dome.visible = true;
   // the last bits burn off on their own, revealing the finished layer
   w.s.resist = 0; w.s.strip = 1; w.redraw();
   Sfx.chime();
