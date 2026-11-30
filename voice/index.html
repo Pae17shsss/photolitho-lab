@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1f">
+<title>Studio Suara Hacimi · Voice Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23d9391f%22/%3E%3Crect x=%2212%22 y=%227%22 width=%228%22 height=%2213%22 rx=%224%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #1b1b1f; --red: #d9391f; --amber: #e0a040; --green: #3cc98a; --lav: #8a80c8; --paper: #fbf7ee; --line: #e6dfcf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 16px 10px; background: var(--ink); color: #fff; }
+  header .logo { font-weight: 900; letter-spacing: .04em; }
+  header .logo b { color: var(--red); }
+  header .sp { flex: 1; }
+  header button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 13px; }
+  main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 6px 20px rgba(60,40,10,.06); }
+  h1 { font-size: 24px; margin: 4px 0 6px; } h2 { font-size: 18px; margin: 0 0 8px; }
+  .muted { color: #77705f; font-size: 14px; line-height: 1.45; }
+  ol.tips { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; font-size: 15px; } ol.tips li { margin-bottom: 4px; }
+  .btn { border: 0; border-radius: 16px; padding: 16px 18px; font-size: 17px; font-weight: 800; color: #fff; background: var(--red); box-shadow: 0 5px 0 #8f2312; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #8f2312; }
+  .btn.ghost { background: #efe9dc; color: var(--ink); box-shadow: 0 4px 0 #d7cdb8; }
+  .btn.green { background: var(--green); color: #06301d; box-shadow: 0 5px 0 #1f7a52; }
+  .btn.lav { background: var(--lav); box-shadow: 0 5px 0 #5d54a0; }
+  .btn[disabled] { opacity: .4; pointer-events: none; }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+  .row .btn { padding: 14px 6px; font-size: 15px; white-space: nowrap; }
+  html, body { overflow-x: hidden; }
+  .prog { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .bar { flex: 1; height: 10px; background: #ece4d3; border-radius: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--green); width: 0; transition: width .3s; }
+  .scene { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: var(--ink); padding: 4px 10px; border-radius: 999px; }
+  .line { font-size: clamp(26px, 7vw, 38px); font-weight: 800; line-height: 1.25; margin: 14px 0 6px; }
+  .hint { font-size: 14px; color: #77705f; } .hint b { color: var(--ink); }
+  .rec { width: 128px; height: 128px; border-radius: 50%; border: 0; margin: 6px auto 0; display: grid; place-items: center; background: var(--red); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 8px 0 #8f2312, 0 0 0 10px rgba(217,57,31,.12); cursor: pointer; position: relative; }
+  .rec .dot { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: block; margin: 0 auto 6px; }
+  .rec.on { background: #1b1b1f; box-shadow: 0 8px 0 #000, 0 0 0 10px rgba(217,57,31,.35); animation: pulse 1s infinite; }
+  .rec.on .dot { border-radius: 6px; background: var(--red); }
+  @keyframes pulse { 50% { box-shadow: 0 8px 0 #000, 0 0 0 18px rgba(217,57,31,.15); } }
+  .meter { height: 12px; background: #ece4d3; border-radius: 6px; overflow: hidden; margin-top: 16px; } .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--amber), var(--red)); }
+  .timer { text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 20px; margin-top: 8px; }
+  .status { text-align: center; font-weight: 800; padding: 8px 12px; border-radius: 12px; margin-top: 10px; font-size: 15px; }
+  .status.ok { background: #e2f8ec; color: #11744a; } .status.warn { background: #fff1d9; color: #8a5a00; } .status.idle { background: #f3eee3; color: #77705f; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .grid button { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 800; color: #9a9384; cursor: pointer; }
+  .grid button.done { background: #e2f8ec; border-color: #9fe2bf; color: #11744a; }
+  .grid button.cur { outline: 3px solid var(--red); color: var(--ink); }
+  .hide { display: none !important; }
+  .big-ok { font-size: 56px; text-align: center; margin: 4px 0; }
+  .err { background: #ffe6e0; color: #8f2312; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .lang { font-size: 12px; }
+</style>
+</head>
+<body>
+<header><span class="logo">HACIMI <b>VOICE</b> STUDIO</span><span class="sp"></span><button id="bLang" class="lang">EN</button></header>
+<main>
+  <!-- start -->
+  <section id="vStart">
+    <div class="card">
+      <div class="scene" data-t="tag">Rekam suara Hacimi</div>
+      <h1 data-t="hello">Halo! Terima kasih sudah mau mengisi suara Hacimi 🐱</h1>
+      <p class="muted" data-t="intro">Ada 46 kalimat pendek bahasa Inggris untuk video "SOP or Scrap?". Satu kalimat per layar, kira-kira 10 menit selesai. Rekamanmu tersimpan di HP ini sampai kamu kirim.</p>
+      <ol class="tips">
+        <li data-t="t1">Cari ruangan yang sepi (matikan kipas/AC/musik).</li>
+        <li data-t="t2">Pegang HP sekitar 15–20 cm dari mulut.</li>
+        <li data-t="t3">Tekan 🔊 untuk dengar contoh, lalu tekan tombol merah untuk rekam, tekan lagi untuk berhenti.</li>
+        <li data-t="t4">Suara ceria dan imut, jelas, tidak perlu buru-buru. Kalau salah, rekam ulang saja.</li>
+        <li data-t="t5">Baca "SOP" huruf per huruf: S-O-P.</li>
+      </ol>
+    </div>
+    <div id="micErr" class="err hide"></div>
+    <button class="btn" id="bBegin" style="margin-top:14px">🎙️ <span data-t="begin">Mulai (izinkan mikrofon)</span></button>
+  </section>
+
+  <!-- record -->
+  <section id="vRec" class="hide">
+    <div class="prog"><span id="pN">1 / 46</span><div class="bar"><i id="pBar"></i></div><span id="pDone">0 ✓</span></div>
+    <div class="card" style="margin-top:12px">
+      <span class="scene" id="lScene">Intro</span>
+      <div class="line" id="lText">…</div>
+      <div class="hint"><span data-t="target">Target sekitar</span> <b id="lTarget">2.5</b> <span data-t="sec">detik</span> · <span data-t="noRush">boleh sedikit lebih lama</span></div>
+      <button class="btn lav" id="bHear" style="margin-top:14px">🔊 <span data-t="hear">Dengar contoh</span></button>
+    </div>
+    <div class="card">
+      <button class="rec" id="bRec"><span><span class="dot"></span><span id="recLbl" data-t="rec">REKAM</span></span></button>
+      <div class="meter"><i id="lvl"></i></div>
+      <div class="timer" id="tmr">0.0 s</div>
+      <div class="status idle" id="st" data-t="ready">Siap merekam</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="bPlay" disabled>▶ <span data-t="play">Dengar</span></button>
+        <button class="btn ghost" id="bPrev">◀ <span data-t="prev">Kembali</span></button>
+        <button class="btn green" id="bNext"><span data-t="next">Lanjut</span> ▶</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="all">Semua kalimat</h2>
+      <div class="grid" id="grid"></div>
+      <button class="btn" id="bFinish" style="margin-top:14px">📦 <span data-t="finish">Selesai & kirim</span></button>
+    </div>
+  </section>
+
+  <!-- finish -->
+  <section id="vEnd" class="hide">
+    <div class="card">
+      <div class="big-ok">🎉</div>
+      <h1 style="text-align:center" data-t="thanks">Terima kasih!</h1>
+      <p class="muted" style="text-align:center" id="endInfo"></p>
+      <button class="btn green" id="bShare" style="margin-top:10px">📤 <span data-t="share">Kirim lewat WhatsApp / LINE / dll.</span></button>
+      <button class="btn ghost" id="bDown" style="margin-top:12px">⬇ <span data-t="down">Unduh file ZIP</span></button>
+      <p class="muted" style="margin-top:12px" data-t="endHelp">Kirim file ZIP ini ke Dicky. Isinya semua rekaman yang sudah diberi nomor, jadi dia tinggal memasukkannya ke video.</p>
+      <button class="btn ghost" id="bBack" style="margin-top:6px">◀ <span data-t="back">Kembali ke rekaman</span></button>
+    </div>
+  </section>
+</main>
+<script>
+const LINES = [
+  ["Intro", "Hi, I'm Hacimi, your fab manager!", 2.5], ["Intro", "Every litho step has a recipe: the S-O-P.", 2.8], ["Intro", "Too little or too much, and the chip fails.", 2.5],
+  ["1 · Clean", "Clean.", 1], ["1 · Clean", "Leave dust: every speck kills a chip.", 2.3], ["1 · Clean", "Scrub too hard: you scratch the oxide.", 2.5], ["1 · Clean", "Done right: spotless.", 1.5],
+  ["2 · Coat", "Coat.", 1], ["2 · Coat", "Spin too slow: resist too thick to focus.", 2.7], ["2 · Coat", "Too fast: too thin, the etch punches through.", 2.6], ["2 · Coat", "Right speed: one even micron.", 2],
+  ["3 · Soft bake", "Soft bake.", 1], ["3 · Soft bake", "Too short: still wet, it sticks to the mask.", 2.8], ["3 · Soft bake", "Too long: burnt, it stops reacting to light.", 2.9], ["3 · Soft bake", "Just right: dry and firm.", 1.6],
+  ["4 · Align", "Align.", 1], ["4 · Align", "A little off: contacts half connect.", 2.2], ["4 · Align", "Way off: they miss. Open circuit.", 2.2], ["4 · Align", "On target: every contact lands.", 2.3],
+  ["5 · Expose", "Expose.", 1], ["5 · Expose", "Too little light: windows never open.", 2.1], ["5 · Expose", "Too much: light spills, lines get thin.", 2.4], ["5 · Expose", "Right dose: sharp windows.", 1.8],
+  ["6 · Post-exposure bake", "Post-exposure bake.", 1.5], ["6 · Post-exposure bake", "Too cool: the acid barely reacts.", 2.2], ["6 · Post-exposure bake", "Too hot: it spreads and blurs the edges.", 2.2], ["6 · Post-exposure bake", "Right heat: a crisp image.", 1.6],
+  ["7 · Develop", "Develop.", 1], ["7 · Develop", "Too short: scum stays in the windows.", 2.4], ["7 · Develop", "Too long: lines get eaten and lift off.", 2.3], ["7 · Develop", "On time: exact width.", 1.5],
+  ["8 · Hard bake", "Hard bake.", 1], ["8 · Hard bake", "Under-baked: the plasma chews the resist.", 2.4], ["8 · Hard bake", "Over-baked: it melts, the windows shrink.", 2.5], ["8 · Hard bake", "Baked right: a tough stencil.", 1.8],
+  ["9 · Etch", "Etch.", 1], ["9 · Etch", "Stop early: oxide stays in the windows.", 2.7], ["9 · Etch", "Too long: it digs into the silicon.", 2.1], ["9 · Etch", "Stop right at the endpoint.", 1.7],
+  ["10 · Strip", "Strip.", 1], ["10 · Strip", "Too short: resist residue, defects.", 2.4], ["10 · Strip", "Too long: the surface gets damaged.", 2.1], ["10 · Strip", "Done right: a perfect layer.", 1.8],
+  ["Outro", "Not too little. Not too much.", 1.9], ["Outro", "Follow the S-O-P, every step.", 1.8], ["Outro", "Precision is the miracle!", 1.6],
+];
+const T = {
+  id: {},
+  en: { tag: "Record Hacimi's voice", hello: "Hi! Thank you for voicing Hacimi 🐱", intro: "There are 46 short English lines for the video \"SOP or Scrap?\". One line per screen, about 10 minutes. Your recordings stay on this phone until you send them.",
+    t1: "Find a quiet room (turn off fans, AC and music).", t2: "Hold the phone about 15–20 cm from your mouth.", t3: "Tap 🔊 to hear an example, tap the red button to record, tap again to stop.", t4: "Cheerful and cute, clear, no need to rush. Made a mistake? Just record again.", t5: "Read \"SOP\" letter by letter: S-O-P.",
+    begin: "Start (allow the microphone)", target: "Aim for about", sec: "seconds", noRush: "a bit longer is fine", hear: "Hear an example", rec: "RECORD", ready: "Ready to record", play: "Play", prev: "Back", next: "Next",
+    all: "All lines", finish: "Finish & send", thanks: "Thank you!", share: "Send via WhatsApp / LINE / etc.", down: "Download ZIP file", endHelp: "Send this ZIP file to Dicky. It has every recording, already numbered, so he can drop them straight into the video.", back: "Back to recording" },
+};
+const MSG = {
+  id: { recording: "Merekam… tekan lagi untuk berhenti", stop: "STOP", good: "Bagus! ✓ Tekan Lanjut", long: "Agak panjang, tapi tidak apa-apa ✓", short: "Terlalu pendek? Coba rekam lagi", quiet: "Suara kecil sekali, dekatkan HP lalu rekam ulang", saved: "Tersimpan ✓", micDenied: "Mikrofon tidak bisa dipakai. Buka halaman ini di Chrome (Android) atau Safari (iPhone), lalu izinkan mikrofon.", missing: "Masih ada kalimat yang belum direkam: ", sure: "Tetap kirim yang sudah ada?", info: (n) => `${n} dari 46 kalimat sudah direkam.`, zipErr: "Gagal membuat file. Coba lagi." },
+  en: { recording: "Recording… tap again to stop", stop: "STOP", good: "Nice! ✓ Tap Next", long: "A bit long, but that's fine ✓", short: "Too short? Try again", quiet: "Very quiet. Hold the phone closer and record again", saved: "Saved ✓", micDenied: "The microphone isn't available. Open this page in Chrome (Android) or Safari (iPhone) and allow the microphone.", missing: "Some lines are not recorded yet: ", sure: "Send what you have anyway?", info: (n) => `${n} of 46 lines recorded.`, zipErr: "Couldn't create the file. Please try again." },
+};
+const $ = (s) => document.querySelector(s);
+let lang = "id"; try { lang = localStorage.getItem("hvs.lang") || "id"; } catch (e) {}
+const ID_TEXT = {}; document.querySelectorAll("[data-t]").forEach((el) => (ID_TEXT[el.dataset.t] = el.textContent));
+function applyLang() {
+  document.querySelectorAll("[data-t]").forEach((el) => { const k = el.dataset.t; el.textContent = lang === "en" ? T.en[k] || ID_TEXT[k] : ID_TEXT[k]; });
+  $("#bLang").textContent = lang === "en" ? "ID" : "EN"; document.documentElement.lang = lang;
+}
+$("#bLang").onclick = () => { lang = lang === "en" ? "id" : "en"; try { localStorage.setItem("hvs.lang", lang); } catch (e) {} applyLang(); show(cur); };
+applyLang();
+const M = () => MSG[lang];
+
+// ---------- storage (IndexedDB, falls back to memory) ----------
+const mem = {}; let db = null;
+function openDB() { return new Promise((res) => { try { const r = indexedDB.open("hacimiVoice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
+function put(i, v) { mem[i] = v; try { if (db) db.transaction("clips", "readwrite").objectStore("clips").put(v, i); } catch (e) {} }
+function loadAll() { return new Promise((res) => { try { if (!db) return res(); const tx = db.transaction("clips").objectStore("clips").openCursor(); tx.onsuccess = (e) => { const c = e.target.result; if (c) { mem[c.key] = c.value; c.continue(); } else res(); }; tx.onerror = () => res(); } catch (e) { res(); } }); }
+
+// ---------- audio ----------
+let stream = null, ac = null, an = null, rec = null, chunks = [], t0 = 0, peak = 0, raf = 0, cur = 0, player = null;
+const MIME = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+const extOf = (type) => (type.includes("mp4") || type.includes("aac") ? "m4a" : type.includes("ogg") ? "ogg" : "webm");
+
+$("#bBegin").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+  } catch (e) { const el = $("#micErr"); el.textContent = M().micDenied; el.classList.remove("hide"); return; }
+  await openDB(); await loadAll();
+  $("#vStart").classList.add("hide"); $("#vRec").classList.remove("hide");
+  const first = LINES.findIndex((_, i) => !mem[i]); show(first < 0 ? 0 : first);
+};
+
+function show(i) {
+  cur = Math.max(0, Math.min(LINES.length - 1, i));
+  const [sc, txt, tg] = LINES[cur];
+  $("#lScene").textContent = sc; $("#lText").textContent = txt; $("#lTarget").textContent = tg;
+  $("#pN").textContent = `${cur + 1} / ${LINES.length}`;
+  const done = Object.keys(mem).length; $("#pDone").textContent = `${done} ✓`; $("#pBar").style.width = (done / LINES.length) * 100 + "%";
+  $("#bPlay").disabled = !mem[cur]; $("#bPrev").disabled = cur === 0;
+  setStatus(mem[cur] ? "ok" : "idle", mem[cur] ? M().saved + ` · ${mem[cur].dur.toFixed(1)} s` : (lang === "en" ? T.en.ready : ID_TEXT.ready));
+  $("#tmr").textContent = (mem[cur] ? mem[cur].dur : 0).toFixed(1) + " s";
+  $("#grid").innerHTML = LINES.map((_, k) => `<button class="${mem[k] ? "done" : ""} ${k === cur ? "cur" : ""}" data-k="${k}">${k + 1}</button>`).join("");
+  $("#grid").querySelectorAll("button").forEach((b) => (b.onclick = () => { stopAll(); show(+b.dataset.k); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+}
+function setStatus(c, txt) { const s = $("#st"); s.className = "status " + c; s.textContent = txt; }
+function stopAll() { if (player) { player.pause(); player = null; } try { speechSynthesis.cancel(); } catch (e) {} if (rec && rec.state === "recording") rec.stop(); }
+
+$("#bHear").onclick = () => {
+  stopAll();
+  try {
+    const u = new SpeechSynthesisUtterance(LINES[cur][1].replace("S-O-P", "S. O. P.")); u.lang = "en-US"; u.rate = 0.95; u.pitch = 1.25;
+    const v = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.startsWith("en")); const pick = v.find((x) => /female|samantha|google us|zira|aria|jenny/i.test(x.name)) || v[0]; if (pick) u.voice = pick;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+};
+
+$("#bRec").onclick = () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  stopAll(); if (ac && ac.state === "suspended") ac.resume();
+  chunks = []; peak = 0;
+  try { rec = new MediaRecorder(stream, MIME ? { mimeType: MIME } : undefined); } catch (e) { rec = new MediaRecorder(stream); }
+  rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    cancelAnimationFrame(raf); $("#bRec").classList.remove("on"); $("#recLbl").textContent = lang === "en" ? T.en.rec : ID_TEXT.rec; $("#lvl").style.width = "0";
+    const dur = (performance.now() - t0) / 1000, blob = new Blob(chunks, { type: rec.mimeType || MIME || "audio/webm" });
+    const item = { blob, dur, type: blob.type }; put(cur, item);
+    const tg = LINES[cur][2];
+    if (peak < 0.04) setStatus("warn", M().quiet);
+    else if (dur < tg * 0.45) setStatus("warn", M().short);
+    else if (dur > tg * 1.9 + 0.8) setStatus("ok", M().long);
+    else setStatus("ok", M().good);
+    $("#bPlay").disabled = false;
+    const done = Object.keys(mem).length; $("#pDone").textContent = `${done} ✓`; $("#pBar").style.width = (done / LINES.length) * 100 + "%";
+    const g = $("#grid").children[cur]; if (g) g.classList.add("done");
+  };
+  rec.start(); t0 = performance.now();
+  $("#bRec").classList.add("on"); $("#recLbl").textContent = M().stop; setStatus("idle", M().recording);
+  const buf = new Float32Array(an.fftSize);
+  const tick = () => {
+    an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m);
+    $("#lvl").style.width = Math.min(100, m * 160) + "%"; $("#tmr").textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s";
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+};
+$("#bPlay").onclick = () => { stopAll(); if (!mem[cur]) return; player = new Audio(URL.createObjectURL(mem[cur].blob)); player.play(); };
+$("#bNext").onclick = () => { stopAll(); if (cur < LINES.length - 1) show(cur + 1); else finish(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+$("#bPrev").onclick = () => { stopAll(); show(cur - 1); };
+$("#bFinish").onclick = () => finish();
+$("#bBack").onclick = () => { $("#vEnd").classList.add("hide"); $("#vRec").classList.remove("hide"); show(cur); };
+
+// ---------- ZIP (store only) ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = new Uint8Array(await f.blob.arrayBuffer()), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, name);
+    off += 30 + name.length + data.length;
+  }
+  const cSize = central.reduce((a, b) => a + (b.byteLength || b.length), 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+}
+let zipFile = null;
+async function finish() {
+  stopAll();
+  const n = Object.keys(mem).length;
+  const miss = LINES.map((_, i) => i).filter((i) => !mem[i]);
+  if (miss.length && !confirm(M().missing + miss.map((i) => i + 1).join(", ") + "\n\n" + M().sure)) return;
+  try {
+    const files = Object.keys(mem).map(Number).sort((a, b) => a - b).map((i) => ({ name: `${String(i + 1).padStart(2, "0")}.${extOf(mem[i].type)}`, blob: mem[i].blob }));
+    const script = LINES.map((l, i) => `${String(i + 1).padStart(2, "0")}  [${l[0]}]  ${l[1]}${mem[i] ? `  (${mem[i].dur.toFixed(1)} s)` : "  (missing)"}`).join("\n");
+    files.push({ name: "script.txt", blob: new Blob([script], { type: "text/plain" }) });
+    const z = await makeZip(files);
+    zipFile = new File([z], "hacimi_voice.zip", { type: "application/zip" });
+  } catch (e) { alert(M().zipErr); return; }
+  $("#endInfo").textContent = M().info(n);
+  $("#vRec").classList.add("hide"); $("#vEnd").classList.remove("hide");
+  $("#bShare").classList.toggle("hide", !(navigator.canShare && navigator.canShare({ files: [zipFile] })));
+}
+$("#bShare").onclick = async () => { try { await navigator.share({ files: [zipFile], title: "Hacimi voice", text: "Hacimi voice recordings (46 lines)" }); } catch (e) {} };
+$("#bDown").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zipFile); a.download = "hacimi_voice.zip"; document.body.appendChild(a); a.click(); a.remove(); };
+</script>
+</body>
+</html>
