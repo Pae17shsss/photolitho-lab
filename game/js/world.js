@@ -123,7 +123,7 @@ export class Wafer {
     world.scene.add(this.group);
   }
   reset() {
-    this.s = { oxide: true, resist: 0, thick: 1, wet: 0, latent: 0, dev: 0, etch: 0, primed: 0, hardened: 0, stripped: false, dose: 1 };
+    this.s = { oxide: true, resist: 0, thick: 1, wet: 0, latent: 0, dev: 0, etch: 0, primed: 0, hardened: 0, stripped: false, dose: 1, cd: null, depth: 0, resLeft: 1, strip: 0, mask: 0, light: 0 };
     this.dies.forEach((d) => { d.exposed = 0; d.blur = 0; d.open = 0; d.etched = 0; });
     const m = this.mask.getContext("2d"); m.clearRect(0, 0, this.SZ, this.SZ);
     this.clearDust();
@@ -131,8 +131,8 @@ export class Wafer {
   }
   resistColor(t, a) {
     // thin-film interference look: hue shifts with thickness
-    const h = 280 + (t - 1) * 160, l = 58 - Math.abs(t - 1) * 10;
-    return `hsla(${h},70%,${l}%,${a})`;
+    const h = 305 + (t - 1) * 110, l = 56 - Math.abs(t - 1) * 10;
+    return `hsla(${h},72%,${l}%,${a})`;
   }
   redraw() {
     this.dirty = false; this.lastDraw = performance.now();
@@ -140,7 +140,7 @@ export class Wafer {
     g.clearRect(0, 0, S, S);
     const toPx = (v) => C + v * R;
     g.save(); g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.clip();
-    if (s.oxide) { g.fillStyle = "rgba(78,64,190,0.42)"; g.fillRect(0, 0, S, S); }
+    if (s.oxide) { g.fillStyle = "rgba(50,105,230,0.55)"; g.fillRect(0, 0, S, S); }
     if (s.primed) { g.fillStyle = `rgba(80,200,120,${0.18 * s.primed})`; g.fillRect(0, 0, S, S); }
     // etched windows (silicon shows through)
     this.dies.forEach((d) => {
@@ -148,7 +148,7 @@ export class Wafer {
       const w = d.s * R, x = toPx(d.cx) - w / 2, y = toPx(d.cy) - w / 2;
       for (let k = 0; k < 3; k++) {
         const ww = w * 0.13 * (0.6 + d.open * 0.7);
-        g.fillStyle = `rgba(225,230,240,${0.9 * d.etched})`;
+        g.fillStyle = `rgba(242,244,250,${0.97 * d.etched})`;
         g.fillRect(x + w * (0.22 + k * 0.28) - ww / 2, y + w * 0.14, ww, w * 0.72);
       }
     });
@@ -157,7 +157,7 @@ export class Wafer {
       const r = this.rc.getContext("2d");
       r.clearRect(0, 0, S, S);
       r.globalCompositeOperation = "source-over";
-      r.fillStyle = this.resistColor(s.thick, 0.62 + 0.25 * s.hardened);
+      r.fillStyle = this.resistColor(s.thick, (0.8 + 0.15 * s.hardened) * (0.35 + 0.65 * s.resLeft));
       r.beginPath(); r.arc(C, C, R * Math.min(1, s.resist), 0, Math.PI * 2); r.fill();
       if (s.resist >= 1) { r.strokeStyle = this.resistColor(s.thick * 1.25, 0.6); r.lineWidth = 10; r.beginPath(); r.arc(C, C, R - 6, 0, Math.PI * 2); r.stroke(); }
       if (s.wet > 0) { const gr = r.createRadialGradient(C * 0.8, C * 0.7, 10, C, C, R); gr.addColorStop(0, `rgba(255,255,255,${0.35 * s.wet})`); gr.addColorStop(1, "rgba(255,255,255,0)"); r.fillStyle = gr; r.fillRect(0, 0, S, S); }
@@ -165,7 +165,7 @@ export class Wafer {
       this.dies.forEach((d) => {
         if (d.exposed <= 0) return;
         const w = d.s * R, x = toPx(d.cx) - w / 2, y = toPx(d.cy) - w / 2;
-        const vis = Math.min(1, 0.25 + s.latent * 0.75) * d.exposed;
+        const vis = Math.min(1, 0.5 + s.latent * 0.5) * d.exposed;
         // (no ctx.filter blur: it is very slow on phones — a soft halo rect gives the same "out of focus" read)
         const halo = d.blur > 0.05 ? d.blur * w * 0.06 : 0;
         for (let k = 0; k < 3; k++) {
@@ -178,8 +178,8 @@ export class Wafer {
             r.globalCompositeOperation = "source-over";
           } else {
             const lx = x + w * (0.22 + k * 0.28) - ww / 2;
-            if (halo) { r.fillStyle = `rgba(255,236,200,${0.22 * vis})`; r.fillRect(lx - halo, y + w * 0.14 - halo, ww + halo * 2, w * 0.72 + halo * 2); }
-            r.fillStyle = `rgba(255,236,200,${(halo ? 0.3 : 0.55) * vis})`;
+            if (halo) { r.fillStyle = `rgba(255,210,90,${0.3 * vis})`; r.fillRect(lx - halo, y + w * 0.14 - halo, ww + halo * 2, w * 0.72 + halo * 2); }
+            r.fillStyle = `rgba(255,214,90,${(halo ? 0.45 : 0.9) * vis})`;
             r.fillRect(lx, y + w * 0.14, ww, w * 0.72);
           }
         }
@@ -602,7 +602,7 @@ export class World {
     // landscape with side docks: pull back a little if the free middle is narrow (phones)
     if (!portrait && this.vw >= 640) {
       const Wd = this.vw, l = Math.min(320, Math.max(210, 0.22 * Wd)) + 24, r = Math.min(400, Math.max(280, 0.3 * Wd)) + 24;
-      dist *= Math.min(1.6, Math.max(1, 0.62 / ((Wd - l - r) / Wd)));
+      dist *= Math.min(1.9, Math.max(1, 0.62 / ((Wd - l - r) / Wd)));
     }
     const height = (opts.height || 1.05) * (portrait ? 1.25 : 1);
     const local = new THREE.Vector3(opts.side || 0, m.slot.y + height, m.slot.z + dist);

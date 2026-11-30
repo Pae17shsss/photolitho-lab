@@ -1,5 +1,6 @@
 // DOM helpers: Hacimi's speech bubble, bottom panel, toasts, modals, tracker, machine tags.
 import { STEPS, MACHINES } from "./data.js";
+import { drawXS, drawZoom, stateOf, NOTES, LIVE } from "./xs.js";
 import { Sfx } from "./audio.js";
 
 const $ = (s) => document.querySelector(s);
@@ -49,10 +50,18 @@ export const UI = {
         W.safe.r = shown ? p.getBoundingClientRect().width + 24 : 0;
         W.safe.t = top; W.safe.b = 0;
       }
+      const st = $("#stitle");
+      if (st && st.classList.contains("show") && W) {
+        st.style.left = `calc(50% + ${((W.safe.l - W.safe.r) / 2).toFixed(0)}px)`;
+        st.style.top = (W.safe.t || 56) + "px";
+        W.safe.t = st.offsetTop + st.offsetHeight + 6;
+      }
     } else {
       const h = shown ? p.getBoundingClientRect().height : 0;
       b.style.bottom = `${h + 10}px`;
       if (W) W.safe.l = W.safe.r = W.safe.t = W.safe.b = 0;
+      const st = $("#stitle"), tb = $("#topbar");
+      if (st) { st.style.left = "50%"; st.style.top = (tb.style.display === "flex" ? tb.getBoundingClientRect().bottom + 6 : 56) + "px"; }
     }
   },
 
@@ -89,6 +98,62 @@ export const UI = {
       h.className = "show " + kind;
       follow();
     }, 300);
+  },
+  // persistent process title (top centre of the free area) for the step being played; i = null hides it
+  stepTitle(i) {
+    let el = $("#stitle");
+    if (!el) { el = document.createElement("div"); el.id = "stitle"; document.body.appendChild(el); }
+    if (i == null) { el.classList.remove("show"); this.placeBubble(); return; }
+    const s = STEPS[i], m = MACHINES[s.machine];
+    el.innerHTML = `<div class="n">STEP ${i + 1} / ${STEPS.length}</div>
+      <div class="t"><img src="assets/${s.ic}.png" alt=""><span>${s.name}</span></div>
+      <div class="z"><span class="zh">${s.zh}</span> <span class="py">${s.py}</span><span class="m"> · ${m.name} <span class="zh">${m.zh}</span></span></div>
+      <div class="a">${ACTS[s.k] || ""}</div>`;
+    el.classList.remove("show", "pop"); void el.offsetWidth; el.classList.add("show", "pop");
+    requestAnimationFrame(() => this.placeBubble());
+  },
+  // live inspector (left dock): zoomed top view + side view, redrawn ~10×/s while a step runs
+  insp(world, key) {
+    let el = $("#insp");
+    clearInterval(this._it);
+    if (!world) { if (el) el.classList.remove("show"); return; }
+    if (!el) {
+      el = document.createElement("div"); el.id = "insp";
+      el.innerHTML = `<div class="hd"><b>● LIVE</b> · <span class="zh">即時觀察</span> <span class="py">jíshí guānchá</span></div>
+        <div class="cv2"><div class="zw"><canvas id="iz" width="200" height="200"></canvas><span>TOP · <b class="zh">俯視</b> <em class="py">fǔshì</em></span></div>
+        <div class="xw"><canvas id="ix" width="340" height="170"></canvas><span>SIDE · <b class="zh">剖面</b> <em class="py">pōumiàn</em></span></div></div>
+        <div class="now" id="inow"></div>`;
+      document.body.appendChild(el);
+    }
+    $("#inow").textContent = "▸ " + (LIVE[key] || "");
+    el.classList.add("show");
+    const iz = $("#iz"), ix = $("#ix"), w = world.wafer;
+    const tick = () => { drawZoom(iz, w); drawXS(ix, stateOf(w)); };
+    tick(); this._it = setInterval(tick, 100);
+  },
+  // result card after each step: before → after (zoom + side view) and what changed
+  stepResult({ i, res, before, after, auto = 9 }) {
+    const s = STEPS[i], nx = STEPS[i + 1];
+    const col = { PERFECT: "#ffd27a", GREAT: "#7ef0b4", OK: "#bfd6ff", MISS: "#ff8a73" }[res.grade] || "#fff";
+    const p = this.panel(`<h3><img src="assets/${s.ic}.png" alt=""> Result · ${s.name} · <span class="zh">${s.zh}</span> <span class="py">${s.py}</span></h3>
+      <div class="rg"><span class="g" style="color:${col}">${res.grade}</span><div class="bar"><i style="width:${Math.round(res.score * 100)}%"></i></div><span class="pc">${Math.round(res.score * 100)}%</span></div>
+      <div class="ba">
+        <div><div class="xl">BEFORE</div><div class="zimg" style="background-image:url(${before.img})"></div><canvas class="xsc" id="xb" width="300" height="140"></canvas></div>
+        <div class="ar">➜</div>
+        <div><div class="xl af">AFTER</div><div class="zimg" style="background-image:url(${after.img})"></div><canvas class="xsc" id="xa" width="300" height="140"></canvas></div>
+      </div>
+      <div class="note"><b>What changed:</b> ${NOTES[i + 1]}</div>
+      <button class="btn go wide" id="bNext"><span class="l">${nx ? `Next: ${nx.name} · ${nx.zh} ▶` : "See the report ▶"}</span></button>`);
+    drawXS(p.querySelector("#xb"), before.st); drawXS(p.querySelector("#xa"), after.st);
+    const btn = p.querySelector("#bNext");
+    return new Promise((res2) => {
+      let done = false, t0 = performance.now();
+      const go = () => { if (done) return; done = true; Sfx.click(); removeEventListener("keydown", kd); this.closePanel(); res2(); };
+      const kd = (e) => { if (e.code === "Space" || e.code === "Enter") go(); };
+      btn.addEventListener("pointerdown", go); addEventListener("keydown", kd);
+      const tick = () => { if (done) return; const k = (performance.now() - t0) / (auto * 1000); this.btnState(btn, "go", null, k); if (k >= 1) go(); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
   },
   // big "STEP n/10" banner with the action to perform
   banner(i) {

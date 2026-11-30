@@ -5,6 +5,7 @@ import { Sfx } from "./audio.js";
 import { STEPS, ORDERS, UPGRADES } from "./data.js";
 import * as GM from "./games.js";
 import { openAlbum, saveAlbum, loadAlbum } from "./album.js";
+import { stateOf } from "./xs.js";
 
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -191,27 +192,31 @@ async function runOrder(order) {
   W.hacimi.emote("wave", 1.5);
   UI.tracker(0);
   // before/after album: picture of the raw wafer, then one after every step
-  const album = { chip: order.chip, client: order.client, target: order.target, snaps: [w.snapshot(512, { dust: 14 })], metrics: {} };
+  const album = { chip: order.chip, client: order.client, target: order.target, snaps: [w.snapshot(512, { dust: 14 })], states: [stateOf(w, { dust: 14 })], metrics: {} };
   G.album = album;
   for (let i = 0; i < STEPS.length; i++) {
     const s = STEPS[i];
     UI.tracker(i, STEPS.map((x) => G.results[x.k]));
-    if (!G.auto || (TEST && s.k === TEST)) UI.banner(i);
+    if (!G.auto || (TEST && s.k === TEST)) UI.stepTitle(i);
     const cur = W.machines.findIndex((m) => m.slotW.distanceTo(w.group.position) < 0.05);
     if (cur !== s.machine) {
       if (!G.auto) { W.focusMachine(s.machine, { dist: 2.6, height: 1.8, dur: 0.9 }); Sfx.whoosh(); }
       await W.moveWafer(s.machine, G.auto ? 0.05 : 0.9);
     }
     if (TEST && s.k === TEST) G.auto = false;
+    if (!G.auto) UI.insp(W, s.k);
     let r;
     if (s.k === "soft" || s.k === "peb" || s.k === "hard") r = await GM.bake(G, s.k);
     else r = await GM[s.k](G);
     G.results[s.k] = r;
     Object.assign(G.metrics, r.metrics || {});
-    album.snaps.push(w.snapshot());
+    UI.insp(null);
+    album.snaps.push(w.snapshot()); album.states.push(stateOf(w));
+    if (!G.auto) await UI.stepResult({ i, res: r, before: { img: album.snaps[i], st: album.states[i] }, after: { img: album.snaps[i + 1], st: album.states[i + 1] } });
     if (TEST && s.k === TEST) return;
   }
   UI.tracker(STEPS.length, STEPS.map((x) => G.results[x.k]));
+  UI.stepTitle(null);
   const m = G.metrics;
   album.metrics = { thick: m.thick, ratio: m.ratio != null ? m.ratio : m.cd ? m.cd / order.target : 1, depth: m.depth, focus: m.focus, overlay: m.overlay, tol: m.tol };
   album.when = Date.now();

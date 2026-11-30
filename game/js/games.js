@@ -62,10 +62,12 @@ function autoRun(G, k) {
   if (k === "soft") w.s.wet = 0;
   if (k === "expose") w.dies.forEach((d) => { d.exposed = 1; d.blur = Math.random() < 0.15 ? 0.6 : 0; });
   if (k === "peb") w.s.latent = 1;
-  if (k === "develop") w.dies.forEach((d) => (d.open = 1));
+  if (k === "align") w.s.mask = 1;
+  if (k === "expose") w.s.mask = 0;
+  if (k === "develop") { w.dies.forEach((d) => (d.open = 1)); w.s.cd = 1; }
   if (k === "hard") w.s.hardened = 1;
-  if (k === "etch") w.dies.forEach((d) => (d.etched = 1));
-  if (k === "strip") w.s.resist = 0;
+  if (k === "etch") { w.dies.forEach((d) => (d.etched = 1)); w.s.depth = 1; w.s.resLeft = 0.6; }
+  if (k === "strip") { w.s.resist = 0; w.s.strip = 1; }
   w.redraw();
   return { score: s, grade: gradeOf(s).g, metrics: { dust: 0, thick: 1, overlay: 1, focus: 0.9, cd: G.order.target, depth: 1, cover: 1 }, note: "auto" };
 }
@@ -254,6 +256,7 @@ export async function align(G) {
   if (G.auto) return autoRun(G, "align");
   await W.focusMachine(3, { dist: 1.25, height: 0.7 });
   const tol = Math.max(1.5, G.order.target * 0.02);
+  w.s.mask = 1;
   UI.say(LINES.align, { pose: "magnifier", termHtml: term("Overlay", "疊對", "diéduì") });
   UI.panel(`${head("ic_target", "Align", "對準", "duìzhǔn")}
     <canvas class="scope" id="scope" width="560" height="560"></canvas>
@@ -399,6 +402,7 @@ export async function expose(G) {
   const T = 8;
   let t = 0, idx = 0, good = 0, phase = Math.random() * 6;
   m.fx.beamMat.opacity = 0.0;
+  w.s.mask = 1; w.s.light = 1;
   Sfx.humStart(220, 0.03, "sawtooth");
   const reticleX = m.fx.mask.position.x, stageX = m.fx.stage.position.x;
   await frames(W, (dt, time) => {
@@ -433,6 +437,7 @@ export async function expose(G) {
   removeEventListener("keydown", kk);
   Sfx.humStop();
   m.fx.beamMat.opacity = 0; m.fx.beamUp.material.opacity = 0; m.fx.mask.position.x = reticleX; m.fx.stage.position.x = stageX;
+  w.s.mask = 0; w.s.light = 0;
   w.redraw();
   const focusFrac = good / order.length;
   const score = 0.3 * doseScore + 0.7 * clamp((focusFrac - 0.3) / 0.65);
@@ -468,6 +473,7 @@ export async function develop(G) {
     ratio = (0.1 + 1.5 * (1 - Math.exp(-t * speed / 1.7))) * (pebQ < 0.5 ? 1.05 : 1);
     m.fx.puddle.scale.setScalar(1 + Math.sin(time * 6) * 0.004);
     w.dies.forEach((d) => { d.open = clamp(ratio * (1 - d.blur * 0.6)); });
+    w.s.cd = ratio;
     w.markDirty();
     UI.setMeter("mcd", ratio / 1.6, { fill: true });
     if (ratio < 0.8) UI.btnState(bt, "dim", "Developing… wait");
@@ -513,6 +519,7 @@ export async function etch(G) {
   document.getElementById("bStop").addEventListener("pointerdown", () => { if (depth > 0.05) stop = true; });
   const thick = G.metrics.thick || 1, hardQ = G.results.hard ? G.results.hard.score : 0.8;
   let resist = clamp(0.55 + 0.45 * thick) * (0.8 + 0.2 * hardQ);
+  const resist0 = resist;
   const erode = 0.17 * (1.25 - 0.35 * hardQ);
   Sfx.humStart(95, 0.0001, "sawtooth");
   await frames(W, (dt, time) => {
@@ -521,12 +528,14 @@ export async function etch(G) {
     if (hold.on && !pressed) { pressed = true; UI.hand(null); }
     if (on) { depth += dt * 0.27; resist = Math.max(0, resist - erode * dt); }
     if (hold.on && resist <= 0 && !burnt) { burnt = true; Sfx.fail(); UI.toast("PUNCH-THROUGH!", "The resist is gone", "#ff8a73"); }
-    const glowLv = on ? 0.55 + Math.sin(time * 30) * 0.12 : Math.max(0, m.fx.plasmaMat.opacity - dt * 2);
-    m.fx.plasmaMat.opacity = glowLv; m.fx.light.intensity = glowLv * 6; m.fx.coil.material.emissiveIntensity = 0.4 + glowLv * 4;
+    // plasma kept subtle so you can watch the windows being cut on the wafer
+    const glowLv = on ? 0.26 + Math.sin(time * 30) * 0.06 : Math.max(0, m.fx.plasmaMat.opacity - dt * 2);
+    m.fx.plasmaMat.opacity = glowLv; m.fx.light.intensity = glowLv * 3.5; m.fx.coil.material.emissiveIntensity = 0.4 + glowLv * 4;
     Sfx.humSet(null, on ? 0.05 : 0.0001);
     if (on && Math.random() < 0.45) W.particles.burst(near(m.slotW, (Math.random() - 0.5) * 0.7, 0.15, (Math.random() - 0.5) * 0.7), { count: 2, color: m.fx.color, speed: 0.3, up: 0.3, life: 0.5, gravity: 0 });
     if (!ended && depth >= 1) { ended = true; Sfx.chime(); const ep = document.getElementById("ep"); ep.textContent = "ENDPOINT ●"; ep.style.color = "#7ef0b4"; }
     w.dies.forEach((d) => (d.etched = clamp(depth)));
+    w.s.depth = depth; w.s.resLeft = resist0 > 0 ? resist / resist0 : 0;
     w.markDirty();
     const pct = Math.round(depth * 100) + "%";
     if (depth < 0.85) { UI.btnState(bEtch, hold.on ? "" : "cue", hold.on ? `ETCHING… ${pct}` : "HOLD to etch ⚡"); UI.btnState(bStop, "dim", "STOP ■"); }
@@ -582,7 +591,7 @@ export async function strip(G) {
     w.markDirty();
     last = { x, y };
     W.particles.burst(h.point, { count: 4, color: 0xff9a5a, speed: 0.3, up: 0.6, life: 0.5, gravity: 0.3 });
-    m.fx.plasmaMat.opacity = 0.45; m.fx.light.intensity = 3;
+    m.fx.plasmaMat.opacity = 0.22; m.fx.light.intensity = 1.6;
     if (Math.random() < 0.15) Sfx.sizzle(0.25);
   };
   const pd = (e) => { down = true; last = null; UI.hand(null); paint(e); }, pm = (e) => { if (down) paint(e); }, pu = () => { down = false; last = null; };
@@ -603,10 +612,10 @@ export async function strip(G) {
   await frames(W, (dt) => {
     t += dt; frame++;
     if (frame % 10 === 0) {
-      cover = measure(); document.getElementById("cov").textContent = Math.round(cover * 100) + "%";
+      cover = measure(); w.s.strip = cover; document.getElementById("cov").textContent = Math.round(cover * 100) + "%";
       UI.state("sStrip", cover >= 0.9 ? "ok" : "warn", cover >= 0.9 ? `Almost clean! ${Math.round(cover * 100)}% · find the last purple spots` : "👆 Swipe over the purple resist");
     }
-    if (!down) { m.fx.plasmaMat.opacity = Math.max(0, m.fx.plasmaMat.opacity - dt); m.fx.light.intensity = m.fx.plasmaMat.opacity * 6; }
+    if (!down) { m.fx.plasmaMat.opacity = Math.max(0, m.fx.plasmaMat.opacity - dt); m.fx.light.intensity = m.fx.plasmaMat.opacity * 7; }
     UI.setTimer("ts", 1 - t / T);
     return t >= T || cover >= 0.985;
   });
@@ -614,7 +623,7 @@ export async function strip(G) {
   cover = measure();
   m.fx.plasmaMat.opacity = 0; m.fx.light.intensity = 0;
   // the last bits burn off on their own, revealing the finished layer
-  w.s.resist = 0; w.redraw();
+  w.s.resist = 0; w.s.strip = 1; w.redraw();
   Sfx.chime();
   W.particles.burst(m.slotW.clone().add(new THREE.Vector3(0, 0.1, 0)), { count: 60, color: 0xfff1b0, speed: 1, up: 1.2, life: 1 });
   const score = clamp((cover - 0.5) / 0.47);
