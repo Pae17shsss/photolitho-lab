@@ -33,6 +33,8 @@ const canDo = (o, t = tool()) => t.R <= o.target * 1.02;
 
 // ---------- boot ----------
 const W = new World($("#gl"));
+if (QS.has("hq")) W.noAdapt = true; // ?hq = keep full quality (no automatic step-down)
+window.__W = window.__W || W;
 UI.initTags(W);
 let mode = "title";
 W.onFrame = () => UI.updateTags(mode === "board" || mode === "title");
@@ -178,6 +180,7 @@ async function runOrder(order) {
   for (let i = 0; i < STEPS.length; i++) {
     const s = STEPS[i];
     UI.tracker(i, STEPS.map((x) => G.results[x.k]));
+    if (!G.auto || (TEST && s.k === TEST)) UI.banner(i);
     const cur = W.machines.findIndex((m) => m.slotW.distanceTo(w.group.position) < 0.05);
     if (cur !== s.machine) {
       if (!G.auto) { W.focusMachine(s.machine, { dist: 2.6, height: 1.8, dur: 0.9 }); Sfx.whoosh(); }

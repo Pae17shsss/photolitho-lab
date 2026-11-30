@@ -4,9 +4,13 @@ import { UI, term } from "./ui.js";
 import { Sfx, buzz } from "./audio.js";
 import { THREE } from "./world.js";
 
+const _v = new THREE.Vector3();
+const near = (base, x, y, z) => _v.copy(base).add(_o.set(x, y, z));
+const _o = new THREE.Vector3();
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const waferAt = (W) => W.screenOf(W.wafer.group.position);
 const head = (ic, en, zh, py) => `<h3><img src="assets/${ic}.png" alt=""> ${en} · <span class="zh">${zh}</span> <span class="py">${py}</span></h3>`;
 
 export function gradeOf(s) {
@@ -76,12 +80,15 @@ export async function clean(G) {
   UI.say(LINES.clean, { pose: "magnifier", termHtml: term("DI water", "去離子水", "qù lízǐ shuǐ") });
   UI.panel(`${head("ic_shower", "Clean", "清洗", "qīngxǐ")}${UI.timer("tc")}
     <div class="row"><div><div class="big" id="dleft">${N}</div><div class="muted">dust left</div></div>
-    <div class="grow muted">Swipe across the wafer to blast the dust with DI water. Get them all!</div></div>`);
-  let down = false, t = 0;
+    <div class="grow muted">Swipe across the wafer to blast the dust with DI water. Get them all!</div></div>
+    <div class="state warn" id="sClean">👆 Swipe over the glowing rings</div>`);
+  UI.hand("swipe", waferAt(W));
+  let down = false, t = 0, touched = false;
   const T = 10;
   const hit = (e) => {
     const h = W.pickWafer(e.clientX, e.clientY);
     if (!h) return;
+    if (!touched) { touched = true; UI.hand(null); }
     W.particles.burst(h.point, { count: 5, color: 0x8fd6ff, speed: 0.5, up: 0.7, life: 0.45, gravity: -2 });
     if (Math.random() < 0.25) Sfx.spray();
     const local = w.group.worldToLocal(h.point.clone());
@@ -90,7 +97,9 @@ export async function clean(G) {
         const wp = d.getWorldPosition(new THREE.Vector3());
         W.particles.burst(wp, { count: 14, color: 0xfff3c4, speed: 0.6, up: 1, life: 0.6 });
         w.group.remove(d); Sfx.pop(); buzz(12);
-        document.getElementById("dleft").textContent = w.dust.length - 1;
+        const n = w.dust.length - 1;
+        document.getElementById("dleft").textContent = n;
+        UI.state("sClean", n <= 3 ? "ok" : "warn", n === 0 ? "✓ Spotless!" : n <= 3 ? `Almost! ${n} left` : "👆 Keep swiping the rings");
         return false;
       }
       return true;
@@ -115,24 +124,31 @@ export async function coat(G) {
   await W.focusMachine(1, { dist: 1.15, height: 1.0 });
   // A. HMDS prime
   UI.say(LINES.coat1, { pose: "clipboard", termHtml: term("HMDS primer", "增黏劑", "zēngniánjì") });
-  UI.panel(`${head("ic_drop", "Coat", "塗佈", "túbù")}<p class="muted" style="margin:4px 0 10px">Step 1 of 2 · prime the surface so the resist sticks.</p><button class="btn amber wide" id="bPrime">Spray HMDS primer</button>`);
+  UI.panel(`${head("ic_drop", "Coat", "塗佈", "túbù")}<p class="muted" style="margin:4px 0 10px">Step 1 of 2 · prime the surface so the resist sticks.</p><button class="btn amber wide cue" id="bPrime">Spray HMDS primer 💨</button>`);
+  UI.hand("tap", document.getElementById("bPrime"));
   await tapOnce(document.getElementById("bPrime"));
+  UI.hand(null);
   Sfx.spray(); Sfx.whoosh();
   for (let k = 0; k < 10; k++) { setTimeout(() => W.particles.burst(m.slotW.clone().add(new THREE.Vector3(0, 0.35, 0)), { count: 14, color: 0x6dffb0, speed: 0.6, up: -0.2, life: 0.8, gravity: -0.4, jitter: 0.3 }), k * 60); }
-  await frames(W, (dt) => { w.s.primed = Math.min(1, w.s.primed + dt * 1.6); w.redraw(); return w.s.primed >= 1; });
+  await frames(W, (dt) => { w.s.primed = Math.min(1, w.s.primed + dt * 1.6); w.markDirty(); return w.s.primed >= 1; });
+  w.redraw();
   await wait(250);
   // B. spin
   UI.say(LINES.coat2, { pose: "think", termHtml: term("Photoresist", "光阻", "guāngzǔ") });
   UI.panel(`${head("ic_drop", "Coat", "塗佈", "túbù")}
     <div class="row" style="margin-bottom:8px"><div class="grow">${UI.meter("mrpm", { zone: [2700 / 6000, 3400 / 6000], label: "0 rpm" })}
     <div class="row" style="margin-top:6px"><div><div class="big" id="thk">— µm</div><div class="muted">resist thickness · target 0.94–1.05 µm</div></div></div></div>${UI.ring("rlock")}</div>
-    <button class="btn wide" id="bSpin">HOLD to spin ⟳</button><div class="muted" style="text-align:center;margin-top:6px">Faster spin = thinner film. Hold the speed in the green zone until the ring fills.</div>`);
-  const hold = holdable(document.getElementById("bSpin"));
+    <button class="btn wide cue" id="bSpin"><span class="l">HOLD to spin ⟳</span></button><div class="muted" style="text-align:center;margin-top:6px">Faster spin = thinner film. Hold the speed in the green zone until the ring fills.</div>`);
+  const bSpin = document.getElementById("bSpin");
+  const hold = holdable(bSpin);
+  UI.hand("press", bSpin);
+  let pressed = false;
   let rpm = 0, lock = 0, t = 0, dropped = false, frame = 0;
   const thick = () => (rpm < 300 ? 3 : Math.sqrt(3000 / rpm));
   Sfx.humStart(50, 0.0001, "sawtooth");
   await frames(W, (dt) => {
     t += dt; frame++;
+    if (hold.on && !pressed) { pressed = true; UI.hand(null); }
     if (hold.on && !dropped) {
       dropped = true; Sfx.drip();
       const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0xb064d8, roughness: 0.05, transparent: true, opacity: 0.85 }));
@@ -145,14 +161,18 @@ export async function coat(G) {
     Sfx.humSet(45 + rpm * 0.045, rpm > 50 ? 0.05 : 0.0001);
     if (rpm > 1800 && Math.random() < rpm / 9000) {
       const a = Math.random() * Math.PI * 2;
-      W.particles.burst(m.slotW.clone().add(new THREE.Vector3(Math.cos(a) * 0.46, 0.03, Math.sin(a) * 0.46)), { count: 2, color: 0xc77dff, speed: 1.4, up: 0.2, life: 0.35, gravity: -3 });
+      W.particles.burst(near(m.slotW, Math.cos(a) * 0.46, 0.03, Math.sin(a) * 0.46), { count: 2, color: 0xc77dff, speed: 1.4, up: 0.2, life: 0.35, gravity: -3 });
     }
     const inBand = rpm >= 2700 && rpm <= 3400 && w.s.resist >= 1;
     lock = clamp(lock + (inBand ? dt / 1.6 : -dt * 0.6));
     UI.setMeter("mrpm", rpm / 6000, { fill: true, label: Math.round(rpm) + " rpm" });
     document.getElementById("thk").textContent = w.s.resist > 0 ? thick().toFixed(2) + " µm" : "— µm";
     UI.setRing("rlock", lock);
-    if (frame % 3 === 0) w.redraw();
+    if (w.s.resist < 1) UI.btnState(bSpin, "cue", hold.on ? "Spreading resist… keep holding" : "HOLD to spin ⟳", lock);
+    else if (rpm > 3400) UI.btnState(bSpin, "warn", "TOO FAST ▼ let go!", lock);
+    else if (rpm >= 2700) UI.btnState(bSpin, "go", hold.on ? "✓ IN ZONE · ease off a bit" : "✓ IN ZONE · tap to keep it", lock);
+    else UI.btnState(bSpin, "cue", rpm > 1500 ? "HOLD ▲ a little faster" : "HOLD ▲ speed up", lock);
+    w.markDirty();
     return lock >= 1 || t > 16;
   });
   hold.dispose();
@@ -189,7 +209,7 @@ export async function bake(G, kind) {
   UI.panel(`${head(B.ic, B.en, B.zh, B.py)}<div class="muted" style="margin:2px 0 8px">Hot plate ${B.temp}. Tap LIFT when the marker is in the green zone.</div>
     ${UI.meter("mbake", { zone: B.zone, label: "" })}
     <div class="row muted" style="justify-content:space-between;font-size:11px;margin:4px 2px 10px"><span>under-baked</span><span>just right</span><span>over-baked</span></div>
-    <button class="btn wide" id="bLift">LIFT WAFER ⤒</button>`);
+    <button class="btn wide dim" id="bLift"><span class="l">Wait… heating 🔥</span></button>`);
   const btn = document.getElementById("bLift");
   let lifted = false, t = 0, pos = 0, heat = 0, sz = 0;
   const tap = () => { lifted = true; };
@@ -200,12 +220,17 @@ export async function bake(G, kind) {
     pos = clamp(t / B.T);
     m.fx.plate.emissiveIntensity = heat * (1.1 + Math.sin(t * 9) * 0.1);
     sz -= dt; if (sz <= 0) { Sfx.sizzle(0.5); sz = 0.45; }
-    if (Math.random() < 0.5) W.particles.burst(m.slotW.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.05, (Math.random() - 0.5) * 0.7)), { count: 1, color: 0xffe0b0, speed: 0.03, up: 0.35, life: 1.2, gravity: 0.15 });
+    if (Math.random() < 0.3) W.particles.burst(near(m.slotW, (Math.random() - 0.5) * 0.7, 0.05, (Math.random() - 0.5) * 0.7), { count: 1, color: 0xffe0b0, speed: 0.03, up: 0.35, life: 1.2, gravity: 0.15 });
     if (kind === "soft") w.s.wet = 1 - pos;
     if (kind === "peb") w.s.latent = pos;
     if (kind === "hard") w.s.hardened = pos;
-    if (Math.floor(t * 20) % 2 === 0) w.redraw();
+    w.markDirty();
     UI.setMeter("mbake", pos, { fill: true });
+    const [za, zb] = B.zone;
+    if (pos < za - 0.1) UI.btnState(btn, "dim", "Wait… heating 🔥");
+    else if (pos < za) UI.btnState(btn, "cue", "Get ready…");
+    else if (pos <= zb) UI.btnState(btn, "go", "LIFT NOW! ⤒");
+    else UI.btnState(btn, "warn", "LIFT! Over-baking ⤒");
     return lifted || pos >= 1;
   });
   btn.removeEventListener("pointerdown", tap); removeEventListener("keydown", kd);
@@ -234,14 +259,16 @@ export async function align(G) {
     <canvas class="scope" id="scope" width="560" height="560"></canvas>
     <div class="row" style="margin-top:8px"><div class="grow"><div class="big" id="oerr">— nm</div><div class="muted">overlay error · limit ${tol.toFixed(1)} nm</div></div>
     <div style="text-align:right"><div class="big" id="zoom" style="color:#ffd27a">×1,000</div><div class="muted">microscope</div></div></div>
-    <button class="btn wide" id="bLock" style="margin-top:8px">LOCK ALIGNMENT ⌖</button>`);
+    <div class="state warn" id="sAlign">✋ Drag the blue box into the orange box</div>
+    <button class="btn wide dim" id="bLock"><span class="l">LOCK ALIGNMENT ⌖</span></button>`);
   const cv = document.getElementById("scope"), g = cv.getContext("2d");
   const a0 = Math.random() * Math.PI * 2, r0 = tol * (30 + Math.random() * 14);
   const off = { x: Math.cos(a0) * r0, y: Math.sin(a0) * r0 };
   const scales = [2.25 / tol, 9 / tol, 30 / tol], zooms = ["×1,000", "×10,000", "×100,000"];
   let stage = 0, locked = false, t = 0, drag = null;
   const err = () => Math.hypot(off.x, off.y);
-  cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} Sfx.tap(); });
+  UI.hand("dragxy", cv);
+  cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} Sfx.tap(); UI.hand(null); });
   cv.addEventListener("pointermove", (e) => {
     if (!drag) return;
     const k = (cv.width / cv.getBoundingClientRect().width) / scales[stage];
@@ -269,6 +296,16 @@ export async function align(G) {
     g.strokeStyle = good ? "#3cc98a" : "#6fd0ff"; g.lineWidth = 10;
     g.strokeRect(mx - 55, my - 55, 110, 110);
     g.lineWidth = 4; g.beginPath(); g.moveTo(mx - 85, my); g.lineTo(mx + 85, my); g.moveTo(mx, my - 85); g.lineTo(mx, my + 85); g.stroke();
+    // guide arrow: from the mask mark toward the centre target
+    if (!good) {
+      const dx = C - mx, dy = C - my, L = Math.hypot(dx, dy);
+      if (L > 30) {
+        const ux = dx / L, uy = dy / L, sx = mx + ux * 70, sy = my + uy * 70, ex = mx + ux * Math.min(L - 20, 230), ey = my + uy * Math.min(L - 20, 230);
+        g.strokeStyle = "#ffd27a"; g.fillStyle = "#ffd27a"; g.lineWidth = 6; g.setLineDash([14, 10]);
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(ex + ux * 22, ey + uy * 22); g.lineTo(ex - uy * 16, ey + ux * 16); g.lineTo(ex + uy * 16, ey - ux * 16); g.closePath(); g.fill();
+      }
+    }
     // reticle crosshair
     g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.setLineDash([8, 8]);
     g.beginPath(); g.moveTo(C, 0); g.lineTo(C, S); g.moveTo(0, C); g.lineTo(S, C); g.stroke(); g.setLineDash([]);
@@ -289,6 +326,9 @@ export async function align(G) {
     const eTxt = e.toFixed(e < 10 ? 2 : 1) + " nm";
     if (shown !== eTxt) { document.getElementById("oerr").textContent = eTxt; document.getElementById("oerr").style.color = e <= tol ? "#7ef0b4" : "#fff"; shown = eTxt; }
     document.getElementById("zoom").textContent = zooms[stage];
+    if (e <= tol) { UI.btnState(lockBtn, "go", "LOCK NOW ✓ ⌖"); UI.state("sAlign", "ok", "✓ Aligned! Tap LOCK"); }
+    else if (e <= tol * 2.5) { UI.btnState(lockBtn, "", "LOCK ALIGNMENT ⌖"); UI.state("sAlign", "warn", "Almost… follow the arrow"); }
+    else { UI.btnState(lockBtn, "dim", "LOCK ALIGNMENT ⌖"); UI.state("sAlign", "warn", "✋ Drag along the yellow arrow"); }
     w.group.position.x = stage0.x + clamp(off.x / (tol * 40), -1, 1) * 0.08;
     w.group.position.z = stage0.z + clamp(off.y / (tol * 40), -1, 1) * 0.08;
     return locked || t > 25;
@@ -315,12 +355,17 @@ export async function expose(G) {
   UI.panel(`${head("ic_sun", "Expose", "曝光", "pùguāng")}<div class="muted" style="margin:2px 0 8px">Step 1 of 2 · stop the needle in the green zone to set the dose.</div>
     ${UI.meter("mdose", { zone: [0.4, 0.6], label: "dose" })}
     <div class="row muted" style="justify-content:space-between;font-size:11px;margin:4px 2px 10px"><span>too little light</span><span>too much light</span></div>
-    <button class="btn amber wide" id="bDose">SET DOSE</button>`);
+    <button class="btn amber wide" id="bDose"><span class="l">SET DOSE</span></button>`);
   let pos = 0, dir = 1, set = false;
   const db = document.getElementById("bDose");
   db.addEventListener("pointerdown", () => (set = true));
   const kd = (e) => { if (e.code === "Space") set = true; }; addEventListener("keydown", kd);
-  await frames(W, (dt) => { pos += dir * dt * 0.9; if (pos > 1) { pos = 1; dir = -1; Sfx.tick(); } if (pos < 0) { pos = 0; dir = 1; Sfx.tick(); } UI.setMeter("mdose", pos); return set; });
+  await frames(W, (dt) => {
+    pos += dir * dt * 0.9; if (pos > 1) { pos = 1; dir = -1; Sfx.tick(); } if (pos < 0) { pos = 0; dir = 1; Sfx.tick(); }
+    UI.setMeter("mdose", pos);
+    if (pos >= 0.4 && pos <= 0.6) UI.btnState(db, "go", "SET DOSE NOW ✓"); else UI.btnState(db, "dim", "wait for the green…");
+    return set;
+  });
   removeEventListener("keydown", kd);
   Sfx.lock();
   const dose = 0.6 + pos * 0.8;
@@ -336,7 +381,8 @@ export async function expose(G) {
     <div class="row" style="align-items:stretch">
       <div class="vslider" id="vfocus"><div class="band" style="top:${(0.5 - band / 2) * 100}%;height:${band * 100}%"></div><div class="dot" style="top:50%"></div><div class="lbl" style="top:4px">higher</div><div class="lbl" style="bottom:4px">lower</div></div>
       <div class="grow">
-        <div class="muted">Drag the slider to keep the white dot (wafer height) inside the green focus band while the scanner sweeps.</div>
+        <div class="state warn" id="sFocus">✋ Drag the slider</div>
+        <div class="muted">Keep the white dot (wafer height) inside the green focus band while the scanner sweeps.</div>
         <div class="formula" style="margin:8px 0"><span>DOF = k₂·λ/NA²</span><span class="v">${dof < 1000 ? Math.round(dof) : (dof / 1000).toFixed(1) + "k"} nm</span></div>
         <div class="row"><div class="grow"><div class="big" id="infoc">0%</div><div class="muted">dies in focus</div></div><div style="text-align:right"><div class="big" id="dcount">0/${w.dies.length}</div><div class="muted">exposed</div></div></div>
       </div>
@@ -344,7 +390,8 @@ export async function expose(G) {
   const vs = document.getElementById("vfocus"), dot = vs.querySelector(".dot");
   let offset = 0, dragging = false;
   const setFromY = (y) => { const r = vs.getBoundingClientRect(); offset = clamp((y - r.top) / r.height, 0, 1) - 0.5; };
-  vs.addEventListener("pointerdown", (e) => { dragging = true; try { vs.setPointerCapture(e.pointerId); } catch (_) {} setFromY(e.clientY); });
+  UI.hand("dragv", vs);
+  vs.addEventListener("pointerdown", (e) => { UI.hand(null); dragging = true; try { vs.setPointerCapture(e.pointerId); } catch (_) {} setFromY(e.clientY); });
   vs.addEventListener("pointermove", (e) => { if (dragging) setFromY(e.clientY); });
   vs.addEventListener("pointerup", () => (dragging = false));
   const kk = (e) => { if (e.code === "ArrowUp") offset -= 0.05; if (e.code === "ArrowDown") offset += 0.05; }; addEventListener("keydown", kk);
@@ -365,6 +412,10 @@ export async function expose(G) {
     dot.style.top = clamp(0.5 + h, 0.02, 0.98) * 100 + "%";
     const inF = Math.abs(h) <= band / 2;
     dot.style.background = inF ? "#fff" : "#ff8a73";
+    vs.classList.toggle("in", inF);
+    if (inF) UI.state("sFocus", "ok", "✓ In focus · keep it there");
+    else if (h < 0) UI.state("sFocus", "bad", "▼ Drag DOWN");
+    else UI.state("sFocus", "bad", "▲ Drag UP");
     const target = Math.floor((t / T) * order.length);
     while (idx < Math.min(target, order.length)) {
       const d = order[idx++];
@@ -372,9 +423,9 @@ export async function expose(G) {
       d.exposed = 1; d.blur = e <= 0 ? 0 : clamp(e / 0.12);
       if (d.blur < 0.3) good++;
       if (idx % 4 === 0) Sfx.zap();
-      W.particles.burst(w.group.localToWorld(new THREE.Vector3(d.cx * 0.44, 0.03, d.cy * 0.44)), { count: 2, color: beamColor, speed: 0.1, up: 0.4, life: 0.3, gravity: 0 });
+      W.particles.burst(w.group.localToWorld(_o.set(d.cx * 0.44, 0.03, d.cy * 0.44)), { count: 2, color: beamColor, speed: 0.1, up: 0.4, life: 0.3, gravity: 0 });
     }
-    if (idx % 3 === 0) w.redraw();
+    w.markDirty();
     document.getElementById("infoc").textContent = Math.round((good / Math.max(1, idx)) * 100) + "%";
     document.getElementById("dcount").textContent = `${idx}/${order.length}`;
     return idx >= order.length;
@@ -401,7 +452,7 @@ export async function develop(G) {
   UI.panel(`${head("ic_flask", "Develop", "顯影", "xiǎnyǐng")}<div class="muted" style="margin:2px 0 8px">The windows open as the developer works. Tap RINSE when the line width hits the green zone.</div>
     ${UI.meter("mcd", { zone: [0.9 / 1.6, 1.1 / 1.6], label: "" })}
     <div class="row" style="margin:8px 0"><div class="grow"><div class="big" id="cdv">0 nm</div><div class="muted">window width · target ${fmt(tgt)}</div></div></div>
-    <button class="btn indigo wide" id="bRinse">RINSE 💧</button>`);
+    <button class="btn indigo wide dim" id="bRinse"><span class="l">Developing… wait</span></button>`);
   const pebQ = G.results.peb ? G.results.peb.score : 1;
   const speed = 0.85 + (w.s.dose - 1) * 0.6;
   let t = 0, rinse = false, ratio = 0;
@@ -417,10 +468,14 @@ export async function develop(G) {
     ratio = (0.1 + 1.5 * (1 - Math.exp(-t * speed / 1.7))) * (pebQ < 0.5 ? 1.05 : 1);
     m.fx.puddle.scale.setScalar(1 + Math.sin(time * 6) * 0.004);
     w.dies.forEach((d) => { d.open = clamp(ratio * (1 - d.blur * 0.6)); });
-    if (Math.floor(t * 30) % 2 === 0) w.redraw();
+    w.markDirty();
     UI.setMeter("mcd", ratio / 1.6, { fill: true });
+    if (ratio < 0.8) UI.btnState(bt, "dim", "Developing… wait");
+    else if (ratio < 0.9) UI.btnState(bt, "cue", "Get ready…");
+    else if (ratio <= 1.1) UI.btnState(bt, "go", "RINSE NOW! 💧");
+    else UI.btnState(bt, "warn", "RINSE! Over-developing 💧");
     document.getElementById("cdv").textContent = fmt(ratio * tgt);
-    if (Math.random() < 0.15) W.particles.burst(m.slotW.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.04, (Math.random() - 0.5) * 0.6)), { count: 1, color: 0x9fdcff, speed: 0.05, up: 0.2, life: 0.6, gravity: 0 });
+    if (Math.random() < 0.15) W.particles.burst(near(m.slotW, (Math.random() - 0.5) * 0.6, 0.04, (Math.random() - 0.5) * 0.6), { count: 1, color: 0x9fdcff, speed: 0.05, up: 0.2, life: 0.6, gravity: 0 });
     return rinse || t > 6;
   });
   removeEventListener("keydown", kd);
@@ -448,8 +503,12 @@ export async function etch(G) {
     ${UI.meter("mdep", { zone: [0.95 / 1.3, 1.08 / 1.3], hot: [1.08 / 1.3, 1], label: "" })}
     <div class="muted" style="margin:8px 0 4px">Resist left (the stencil)</div>
     ${UI.meter("mres", { label: "" })}
-    <div class="row" style="margin-top:10px"><button class="btn wide grow" id="bEtch">HOLD to etch ⚡</button><button class="btn ghost" id="bStop">STOP</button></div>`);
-  const hold = holdable(document.getElementById("bEtch"));
+    <div class="state warn" id="sEtch">✊ Hold the button to etch</div>
+    <div class="row"><button class="btn wide grow cue" id="bEtch"><span class="l">HOLD to etch ⚡</span></button><button class="btn ghost dim" id="bStop"><span class="l">STOP ■</span></button></div>`);
+  const bEtch = document.getElementById("bEtch"), bStop = document.getElementById("bStop");
+  const hold = holdable(bEtch);
+  UI.hand("press", bEtch);
+  let pressed = false;
   let stop = false, depth = 0, t = 0, ended = false, burnt = false;
   document.getElementById("bStop").addEventListener("pointerdown", () => { if (depth > 0.05) stop = true; });
   const thick = G.metrics.thick || 1, hardQ = G.results.hard ? G.results.hard.score : 0.8;
@@ -459,15 +518,26 @@ export async function etch(G) {
   await frames(W, (dt, time) => {
     t += dt;
     const on = hold.on && resist > 0;
+    if (hold.on && !pressed) { pressed = true; UI.hand(null); }
     if (on) { depth += dt * 0.27; resist = Math.max(0, resist - erode * dt); }
     if (hold.on && resist <= 0 && !burnt) { burnt = true; Sfx.fail(); UI.toast("PUNCH-THROUGH!", "The resist is gone", "#ff8a73"); }
     const glowLv = on ? 0.55 + Math.sin(time * 30) * 0.12 : Math.max(0, m.fx.plasmaMat.opacity - dt * 2);
     m.fx.plasmaMat.opacity = glowLv; m.fx.light.intensity = glowLv * 6; m.fx.coil.material.emissiveIntensity = 0.4 + glowLv * 4;
     Sfx.humSet(null, on ? 0.05 : 0.0001);
-    if (on && Math.random() < 0.6) W.particles.burst(m.slotW.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.15, (Math.random() - 0.5) * 0.7)), { count: 2, color: m.fx.color, speed: 0.3, up: 0.3, life: 0.5, gravity: 0 });
+    if (on && Math.random() < 0.45) W.particles.burst(near(m.slotW, (Math.random() - 0.5) * 0.7, 0.15, (Math.random() - 0.5) * 0.7), { count: 2, color: m.fx.color, speed: 0.3, up: 0.3, life: 0.5, gravity: 0 });
     if (!ended && depth >= 1) { ended = true; Sfx.chime(); const ep = document.getElementById("ep"); ep.textContent = "ENDPOINT ●"; ep.style.color = "#7ef0b4"; }
     w.dies.forEach((d) => (d.etched = clamp(depth)));
-    if (Math.floor(t * 20) % 2 === 0) w.redraw();
+    w.markDirty();
+    const pct = Math.round(depth * 100) + "%";
+    if (depth < 0.85) { UI.btnState(bEtch, hold.on ? "" : "cue", hold.on ? `ETCHING… ${pct}` : "HOLD to etch ⚡"); UI.btnState(bStop, "dim", "STOP ■"); }
+    else if (depth < 0.95) { UI.btnState(bEtch, hold.on ? "" : "cue", hold.on ? `Almost… ${pct}` : "HOLD a bit more ⚡"); UI.btnState(bStop, "cue", "STOP ■"); }
+    else if (depth <= 1.08) { UI.btnState(bEtch, "dim", "Endpoint! let go"); UI.btnState(bStop, "go", "STOP NOW ✓"); }
+    else { UI.btnState(bEtch, "dim", "Over-etching!"); UI.btnState(bStop, "warn", "STOP! ■"); }
+    if (burnt) UI.state("sEtch", "bad", "✕ Punch-through! Tap STOP");
+    else if (resist < 0.25) UI.state("sEtch", "bad", "⚠ Resist almost gone!");
+    else if (depth >= 0.95 && depth <= 1.08) UI.state("sEtch", "ok", "✓ ENDPOINT · tap STOP");
+    else if (depth > 1.08) UI.state("sEtch", "bad", "⚠ Digging into silicon · STOP!");
+    else UI.state("sEtch", "warn", hold.on ? "Etching… watch the green zone" : "✊ Hold the button to etch");
     UI.setMeter("mdep", depth / 1.3, { fill: true, label: Math.round(depth * 100) + "%" });
     UI.setMeter("mres", resist, { fill: true, label: Math.round(resist * 100) + "%" });
     return stop || t > 18;
@@ -494,39 +564,48 @@ export async function strip(G) {
   UI.say(LINES.strip, { pose: "happy", termHtml: term("Ashing", "灰化", "huīhuà") });
   UI.panel(`${head("ic_layers2", "Strip", "去光阻", "qù guāngzǔ")}${UI.timer("ts")}
     <div class="row"><div class="grow"><div class="big" id="cov">0%</div><div class="muted">resist removed · aim for 97%+</div></div>
-    <div class="grow muted">Swipe all over the wafer to burn the resist away and reveal your pattern.</div></div>`);
-  const mg = w.mask.getContext("2d");
+    <div class="grow muted">Swipe all over the wafer to burn the resist away and reveal your pattern.</div></div>
+    <div class="state warn" id="sStrip">👆 Swipe over the purple resist</div>`);
+  UI.hand("swipe", waferAt(W));
+  const mg = w.mask.getContext("2d"), SZ = w.SZ, K = SZ / 768;
+  const small = document.createElement("canvas"); small.width = small.height = 64;
+  const sg = small.getContext("2d", { willReadFrequently: true });
   let down = false, t = 0, cover = 0, last = null;
   const T = 10;
   const paint = (e) => {
     const h = W.pickWafer(e.clientX, e.clientY);
     if (!h || !h.uv) { last = null; return; }
-    const x = h.uv.x * 768, y = (1 - h.uv.y) * 768;
-    mg.fillStyle = "#000"; mg.strokeStyle = "#000"; mg.lineCap = "round"; mg.lineWidth = 120;
+    const x = h.uv.x * SZ, y = (1 - h.uv.y) * SZ;
+    mg.fillStyle = "#000"; mg.strokeStyle = "#000"; mg.lineCap = "round"; mg.lineWidth = 120 * K;
     if (last) { mg.beginPath(); mg.moveTo(last.x, last.y); mg.lineTo(x, y); mg.stroke(); }
-    mg.beginPath(); mg.arc(x, y, 60, 0, Math.PI * 2); mg.fill();
+    mg.beginPath(); mg.arc(x, y, 60 * K, 0, Math.PI * 2); mg.fill();
+    w.markDirty();
     last = { x, y };
     W.particles.burst(h.point, { count: 4, color: 0xff9a5a, speed: 0.3, up: 0.6, life: 0.5, gravity: 0.3 });
     m.fx.plasmaMat.opacity = 0.45; m.fx.light.intensity = 3;
     if (Math.random() < 0.15) Sfx.sizzle(0.25);
   };
-  const pd = (e) => { down = true; last = null; paint(e); }, pm = (e) => { if (down) paint(e); }, pu = () => { down = false; last = null; };
+  const pd = (e) => { down = true; last = null; UI.hand(null); paint(e); }, pm = (e) => { if (down) paint(e); }, pu = () => { down = false; last = null; };
   W.canvas.addEventListener("pointerdown", pd); addEventListener("pointermove", pm); addEventListener("pointerup", pu);
   const measure = () => {
     // fraction of the wafer area that has been cleared, sampled on a grid (always 0–100%)
-    const data = mg.getImageData(0, 0, 768, 768).data;
+    // downscale to 64×64 first: reading back a tiny canvas is far cheaper than the full mask
+    sg.clearRect(0, 0, 64, 64); sg.drawImage(w.mask, 0, 0, 64, 64);
+    const data = sg.getImageData(0, 0, 64, 64).data;
     let tot = 0, clr = 0;
-    for (let y = 8; y < 768; y += 16) for (let x = 8; x < 768; x += 16) {
-      if (Math.hypot(x - 384, y - 384) > 370) continue;
-      tot++; if (data[(y * 768 + x) * 4 + 3] > 128) clr++;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      if (Math.hypot(x + 0.5 - 32, y + 0.5 - 32) > 30.8) continue;
+      tot++; if (data[(y * 64 + x) * 4 + 3] > 128) clr++;
     }
     return clamp(clr / Math.max(1, tot));
   };
   let frame = 0;
   await frames(W, (dt) => {
     t += dt; frame++;
-    if (frame % 3 === 0) w.redraw();
-    if (frame % 10 === 0) { cover = measure(); document.getElementById("cov").textContent = Math.round(cover * 100) + "%"; }
+    if (frame % 10 === 0) {
+      cover = measure(); document.getElementById("cov").textContent = Math.round(cover * 100) + "%";
+      UI.state("sStrip", cover >= 0.9 ? "ok" : "warn", cover >= 0.9 ? `Almost clean! ${Math.round(cover * 100)}% · find the last purple spots` : "👆 Swipe over the purple resist");
+    }
     if (!down) { m.fx.plasmaMat.opacity = Math.max(0, m.fx.plasmaMat.opacity - dt); m.fx.light.intensity = m.fx.plasmaMat.opacity * 6; }
     UI.setTimer("ts", 1 - t / T);
     return t >= T || cover >= 0.985;

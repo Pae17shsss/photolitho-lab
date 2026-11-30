@@ -5,6 +5,12 @@ import { Sfx } from "./audio.js";
 const $ = (s) => document.querySelector(s);
 export const term = (en, zh, py) => `<span class="term">${en} · <span class="zh">${zh}</span> <span class="py">${py}</span></span>`;
 
+const ACTS = {
+  clean: "👆 SWIPE the dust away", coat: "👆 TAP, then HOLD to spin", soft: "⏱ TAP LIFT in the green",
+  align: "✋ DRAG the box, then LOCK", expose: "⏱ TAP in the green, then DRAG", peb: "⏱ TAP LIFT in the green",
+  develop: "⏱ TAP RINSE in the green", hard: "⏱ TAP LIFT in the green", etch: "✊ HOLD, then STOP at endpoint", strip: "👆 SWIPE to burn it off",
+};
+
 export const UI = {
   typing: null,
 
@@ -41,7 +47,57 @@ export const UI = {
     requestAnimationFrame(() => this.placeBubble());
     return p;
   },
-  closePanel() { $("#panel").classList.remove("show"); setTimeout(() => this.placeBubble(), 50); },
+  closePanel() { this.hand(null); $("#panel").classList.remove("show"); setTimeout(() => this.placeBubble(), 50); },
+
+  // ---- step indicators ----
+  // gesture hint: kind = "tap" | "press" | "swipe" | "dragxy" | "dragv"; at = element or {x,y}
+  hand(kind, at) {
+    let h = $("#hand");
+    clearTimeout(this._ht);
+    if (!kind) { if (h) h.className = ""; return; }
+    if (!h) { h = document.createElement("div"); h.id = "hand"; h.innerHTML = `<div class="paw">👆</div><div class="lb"></div>`; document.body.appendChild(h); }
+    const LB = { tap: "TAP", press: "HOLD", swipe: "SWIPE", dragxy: "DRAG", dragv: "DRAG ↕" };
+    // wait for the panel slide-in so element rects are final
+    this._ht = setTimeout(() => {
+      let x, y;
+      if (at instanceof Element) { const r = at.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height * 0.55; }
+      else ({ x, y } = at);
+      h.style.left = x + "px"; h.style.top = y + "px";
+      h.querySelector(".lb").textContent = LB[kind] || "";
+      h.className = "show " + kind;
+    }, 450);
+  },
+  // big "STEP n/10" banner with the action to perform
+  banner(i) {
+    const s = STEPS[i]; if (!s) return;
+    let b = $("#banner");
+    if (!b) { b = document.createElement("div"); b.id = "banner"; document.body.appendChild(b); }
+    b.innerHTML = `<div class="n">STEP ${i + 1}/${STEPS.length}</div><div class="t"><img src="assets/${s.ic}.png" alt=""> ${s.name} · <span class="zh">${s.zh}</span> <span class="py">${s.py}</span></div><div class="a">${ACTS[s.k] || ""}</div>`;
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.remove("show"), 2300);
+  },
+  // set a button's look + label (only touches the DOM when something changed)
+  btnState(btn, cls = "", label = null, prog = null) {
+    if (!btn) return;
+    if (btn._base == null) btn._base = btn.className.replace(/\b(cue|go|warn|dim|held)\b/g, "").replace(/\s+/g, " ").trim();
+    const key = cls + "|" + label;
+    if (btn._key !== key) {
+      btn._key = key;
+      btn.className = btn._base + (cls ? " " + cls : "") + (btn.classList.contains("held") ? " held" : "");
+      if (label != null) { const l = btn.querySelector(".l"); if (l) l.textContent = label; else btn.textContent = label; }
+    }
+    if (prog != null) {
+      let p = btn.querySelector(".prog");
+      if (!p) { p = document.createElement("i"); p.className = "prog"; btn.appendChild(p); }
+      const w = Math.round(Math.max(0, Math.min(1, prog)) * 100);
+      if (p._w !== w) { p._w = w; p.style.width = w + "%"; }
+    }
+  },
+  state(id, cls, text) {
+    const el = document.getElementById(id); if (!el) return;
+    const key = cls + "|" + text; if (el._key === key) return; el._key = key;
+    el.className = "state " + cls; el.textContent = text;
+  },
 
   toast(big, small = "", color = "#ffd27a") {
     const t = $("#toast");
@@ -95,12 +151,15 @@ export const UI = {
   },
   updateTags(show) {
     if (!this.tagEls) return;
+    if (!show) { if (this._tagsOn !== false) { this.tagEls.forEach((el) => (el.style.opacity = 0)); this._tagsOn = false; } return; }
+    this._tagsOn = true;
+    const P = this._tp || (this._tp = this.world.wafer.group.position.clone());
     this.tagEls.forEach((el, i) => {
       const m = this.world.machines[i];
-      const p = m.slotW.clone(); p.y += m.kind === "scan" ? 2.9 : 1.0;
-      const s = this.world.screenOf(p);
-      el.style.left = s.x + "px"; el.style.top = s.y + "px";
-      el.style.opacity = show && !s.behind ? 1 : 0;
+      P.copy(m.slotW); P.y += m.kind === "scan" ? 2.9 : 1.0;
+      const s = this.world.screenOf(P);
+      el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`;
+      el.style.opacity = !s.behind ? 1 : 0;
     });
   },
 
@@ -108,14 +167,16 @@ export const UI = {
   meter(id, { zone = null, hot = null, label = "" } = {}) {
     const z = zone ? `<div class="zone" style="left:${zone[0] * 100}%;width:${(zone[1] - zone[0]) * 100}%"></div>` : "";
     const h = hot ? `<div class="zone hot" style="left:${hot[0] * 100}%;width:${(hot[1] - hot[0]) * 100}%"></div>` : "";
-    return `<div class="meter" id="${id}"><div class="fill" style="width:0%"></div>${h}${z}<div class="needle" style="left:0%"></div><div class="lbl">${label}</div></div>`;
+    const zd = zone ? ` data-z0="${zone[0]}" data-z1="${zone[1]}"` : "";
+    return `<div class="meter" id="${id}"${zd}><div class="fill" style="width:0%"></div>${h}${z}<div class="needle" style="left:0%"></div><div class="lbl">${label}</div></div>`;
   },
   setMeter(id, v, { fill = false, label = null } = {}) {
     const m = document.getElementById(id); if (!m) return;
-    const x = Math.max(0, Math.min(1, v)) * 100;
-    m.querySelector(".needle").style.left = x + "%";
-    m.querySelector(".fill").style.width = fill ? x + "%" : "0%";
-    if (label != null) m.querySelector(".lbl").textContent = label;
+    if (!m._n) m._n = { needle: m.querySelector(".needle"), fill: m.querySelector(".fill"), lbl: m.querySelector(".lbl") };
+    const k = Math.max(0, Math.min(1, v)), x = (k * 100).toFixed(1);
+    if (m._x !== x) { m._x = x; m._n.needle.style.left = x + "%"; m._n.fill.style.width = fill ? x + "%" : "0%"; }
+    if (label != null && m._l !== label) { m._l = label; m._n.lbl.textContent = label; }
+    if (m.dataset.z0) { const inZ = k >= +m.dataset.z0 && k <= +m.dataset.z1; if (m._in !== inZ) { m._in = inZ; m.classList.toggle("in", inZ); } }
   },
   ring(id) {
     return `<svg class="ring" id="${id}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" stroke="rgba(255,255,255,.12)" stroke-width="7" fill="none"/><circle class="arc" cx="32" cy="32" r="27" stroke="#3cc98a" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">0%</text></svg>`;

@@ -100,11 +100,12 @@ export class Wafer {
     // notch
     const notch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.027, 0.02), M.dark); notch.position.set(0, 0, WAFER_R - 0.01); this.group.add(notch);
 
-    this.cv = document.createElement("canvas"); this.cv.width = this.cv.height = 768;
+    const SZ = (this.SZ = 512); // 512² is plenty on a phone and uploads ~2.3× faster than 768²
+    this.cv = document.createElement("canvas"); this.cv.width = this.cv.height = SZ;
     this.ctx = this.cv.getContext("2d");
-    this.rc = document.createElement("canvas"); this.rc.width = this.rc.height = 768; // resist layer
-    this.mask = document.createElement("canvas"); this.mask.width = this.mask.height = 768; // strip mask
-    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
+    this.rc = document.createElement("canvas"); this.rc.width = this.rc.height = SZ; // resist layer
+    this.mask = document.createElement("canvas"); this.mask.width = this.mask.height = SZ; // strip mask
+    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.dirty = false; this.lastDraw = 0;
     this.topMat = new THREE.MeshPhysicalMaterial({ map: this.tex, transparent: true, roughness: 0.5, metalness: 0.0, clearcoat: 0.15, clearcoatRoughness: 0.4 });
     this.top = new THREE.Mesh(new THREE.CircleGeometry(WAFER_R * 0.995, 96), this.topMat);
     this.top.rotation.x = -Math.PI / 2; this.top.position.y = 0.0135;
@@ -124,7 +125,7 @@ export class Wafer {
   reset() {
     this.s = { oxide: true, resist: 0, thick: 1, wet: 0, latent: 0, dev: 0, etch: 0, primed: 0, hardened: 0, stripped: false, dose: 1 };
     this.dies.forEach((d) => { d.exposed = 0; d.blur = 0; d.open = 0; d.etched = 0; });
-    const m = this.mask.getContext("2d"); m.clearRect(0, 0, 768, 768);
+    const m = this.mask.getContext("2d"); m.clearRect(0, 0, this.SZ, this.SZ);
     this.clearDust();
     this.redraw();
   }
@@ -134,7 +135,8 @@ export class Wafer {
     return `hsla(${h},70%,${l}%,${a})`;
   }
   redraw() {
-    const g = this.ctx, S = 768, C = S / 2, R = S / 2 - 2, s = this.s;
+    this.dirty = false; this.lastDraw = performance.now();
+    const g = this.ctx, S = this.SZ, C = S / 2, R = S / 2 - 2, s = this.s;
     g.clearRect(0, 0, S, S);
     const toPx = (v) => C + v * R;
     g.save(); g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.clip();
@@ -164,8 +166,8 @@ export class Wafer {
         if (d.exposed <= 0) return;
         const w = d.s * R, x = toPx(d.cx) - w / 2, y = toPx(d.cy) - w / 2;
         const vis = Math.min(1, 0.25 + s.latent * 0.75) * d.exposed;
-        r.save();
-        r.filter = d.blur > 0.05 ? `blur(${(d.blur * 6).toFixed(1)}px)` : "none";
+        // (no ctx.filter blur: it is very slow on phones — a soft halo rect gives the same "out of focus" read)
+        const halo = d.blur > 0.05 ? d.blur * w * 0.06 : 0;
         for (let k = 0; k < 3; k++) {
           const ww = w * 0.13 * (0.7 + (s.dose - 1) * 0.8);
           if (d.open > 0) {
@@ -175,11 +177,12 @@ export class Wafer {
             r.fillRect(x + w * (0.22 + k * 0.28) - wo / 2, y + w * 0.14, wo, w * 0.72);
             r.globalCompositeOperation = "source-over";
           } else {
-            r.fillStyle = `rgba(255,236,200,${0.55 * vis})`;
-            r.fillRect(x + w * (0.22 + k * 0.28) - ww / 2, y + w * 0.14, ww, w * 0.72);
+            const lx = x + w * (0.22 + k * 0.28) - ww / 2;
+            if (halo) { r.fillStyle = `rgba(255,236,200,${0.22 * vis})`; r.fillRect(lx - halo, y + w * 0.14 - halo, ww + halo * 2, w * 0.72 + halo * 2); }
+            r.fillStyle = `rgba(255,236,200,${(halo ? 0.3 : 0.55) * vis})`;
+            r.fillRect(lx, y + w * 0.14, ww, w * 0.72);
           }
         }
-        r.restore();
       });
       // strip mask
       r.globalCompositeOperation = "destination-out"; r.drawImage(this.mask, 0, 0); r.globalCompositeOperation = "source-over";
@@ -192,20 +195,34 @@ export class Wafer {
   // dust
   addDust(n) {
     this.clearDust();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3a3530, roughness: 1 });
+    const mat = this._dustMat || (this._dustMat = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1 }));
+    const geo = this._dustGeo || (this._dustGeo = new THREE.IcosahedronGeometry(1, 0));
+    // bright pulsing ring under every particle so you can see what to hit
+    this.ringMat = this.ringMat || new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.9, depthWrite: false });
+    const ringGeo = this._ringGeo || (this._ringGeo = new THREE.RingGeometry(0.03, 0.042, 20));
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * WAFER_R * 0.85;
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.018 + Math.random() * 0.016, 0), mat);
-      m.position.set(Math.cos(a) * rr, 0.03, Math.sin(a) * rr);
+      const h = new THREE.Group();
+      h.position.set(Math.cos(a) * rr, 0.03, Math.sin(a) * rr);
+      const m = new THREE.Mesh(geo, mat); m.scale.setScalar(0.02 + Math.random() * 0.014);
       m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-      m.castShadow = true;
-      this.group.add(m); this.dust.push(m);
+      const ring = new THREE.Mesh(ringGeo, this.ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.012;
+      h.add(m, ring);
+      this.group.add(h); this.dust.push(h);
     }
   }
   clearDust() { this.dust.forEach((d) => this.group.remove(d)); this.dust = []; }
+  // ask for a redraw; the actual canvas paint + texture upload happens at most ~14×/s
+  markDirty() { this.dirty = true; }
   update(dt) {
     this.angle += this.spin * dt;
     this.group.rotation.y = this.angle;
+    if (this.dirty && performance.now() - this.lastDraw > 70) this.redraw();
+    if (this.dust.length && this.ringMat) {
+      const k = (performance.now() % 900) / 900;
+      this.ringMat.opacity = 0.95 - k * 0.6;
+      this.dust.forEach((d) => d.children[1] && d.children[1].scale.setScalar(1 + k * 0.6));
+    }
   }
 }
 
@@ -268,8 +285,7 @@ class Hacimi {
       g.position.lerpVectors(this.from, this.to, k);
       g.position.y = Math.abs(Math.sin(this.moveT * Math.PI * 3)) * 0.25 * (1 - this.moveT * 0.3);
     } else g.position.y = 0;
-    const tgt = new THREE.Vector3(this.face.x, g.position.y, this.face.z);
-    const ang = Math.atan2(tgt.x - g.position.x, tgt.z - g.position.z);
+    const ang = Math.atan2(this.face.x - g.position.x, this.face.z - g.position.z);
     g.rotation.y += (ang - g.rotation.y) * Math.min(1, dt * 6);
     // idle bob
     this.head.position.y = 0.98 + Math.sin(t * 2.4) * 0.02;
@@ -415,15 +431,22 @@ function buildMachine(kind) {
 }
 
 // ---------- the world ----------
+const UP = new THREE.Vector3(0, 1, 0);
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
     const mobile = matchMedia("(pointer:coarse)").matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.75 : 2));
+    this.mobile = mobile;
+    // adaptive quality: start a bit lower on phones, step down automatically if frames get slow
+    this.prSteps = mobile ? [1.5, 1.25, 1.0] : [1.75, 1.35, 1.0];
+    this.prSteps = this.prSteps.map((v) => Math.min(window.devicePixelRatio || 1, v)).filter((v, i, a) => a.indexOf(v) === i);
+    this.q = { tier: 0, ema: 1 / 60, slow: 0, warm: 0, frame: 0 };
+    this.renderer.setPixelRatio(this.prSteps[0]);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.92;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // refreshed every other frame in loop()
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xdcc08a);
     this.scene.fog = new THREE.Fog(0xdcc08a, 20, 42);
@@ -521,6 +544,7 @@ export class World {
   }
 
   resize() {
+    this._rect = null; setTimeout(() => (this._rect = this.canvas.getBoundingClientRect()), 0);
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false);
     this.composer && this.composer.setSize(w, h);
@@ -589,14 +613,15 @@ export class World {
     return hit || null;
   }
   screenOf(v) {
-    const p = v.clone().project(this.camera), r = this.canvas.getBoundingClientRect();
+    const p = (this._sv || (this._sv = new THREE.Vector3())).copy(v).project(this.camera), r = this._rect || this.canvas.getBoundingClientRect();
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, behind: p.z > 1 };
   }
   addTicker(fn) { this.tickers.add(fn); return () => this.tickers.delete(fn); }
 
   loop() {
     requestAnimationFrame(this.loop);
-    this.clock.update(); const dt = Math.min(0.05, this.clock.getDelta());
+    this.clock.update(); const raw = this.clock.getDelta(), dt = Math.min(0.05, raw);
+    this.adapt(raw);
     this.time += dt;
     const t = this.time;
     // camera
@@ -606,11 +631,11 @@ export class World {
       this.cam.pos.lerpVectors(this.cam.from.pos, this.cam.to.pos, k);
       this.cam.look.lerpVectors(this.cam.from.look, this.cam.to.look, k);
     }
-    const p = this.cam.pos.clone();
+    const p = (this._cp || (this._cp = new THREE.Vector3())).copy(this.cam.pos);
     if (this.orbit.on) {
       const yaw = this.orbit.yaw + Math.sin(t * 0.15) * 0.06;
-      const d = p.clone().sub(this.cam.look);
-      d.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      const d = (this._cd || (this._cd = new THREE.Vector3())).copy(p).sub(this.cam.look);
+      d.applyAxisAngle(UP, yaw);
       d.y += this.orbit.pitch * 8;
       p.copy(this.cam.look).add(d);
     } else {
@@ -626,8 +651,29 @@ export class World {
     this.wafer.update(dt);
     this.hacimi.update(dt, t);
     this.particles.update(dt);
+    if (this.renderer.shadowMap.enabled && (++this.q.frame & 1)) this.renderer.shadowMap.needsUpdate = true;
     this.composer.render();
     if (this.onFrame) this.onFrame(dt, t);
+  }
+
+  // watch the real frame time; if the phone struggles for ~1.5 s, drop one quality tier (never goes back up)
+  adapt(raw) {
+    const q = this.q;
+    if (raw <= 0 || raw > 0.25 || document.hidden) return; // tab switches, hiccups
+    q.warm += raw;
+    q.ema += (raw - q.ema) * 0.08;
+    if (q.warm < 2.5 || this.noAdapt) return;
+    q.slow = q.ema > 0.026 ? q.slow + raw : Math.max(0, q.slow - raw * 0.5);
+    if (q.slow > 1.5) { q.slow = 0; q.warm = 1.2; this.stepDown(); }
+  }
+  stepDown() {
+    const q = this.q, prN = this.prSteps.length;
+    if (q.tier >= prN + 1) return;
+    q.tier++;
+    if (q.tier < prN) { this.renderer.setPixelRatio(this.prSteps[q.tier]); this.composer.setPixelRatio(this.prSteps[q.tier]); this.resize(); }
+    else if (q.tier === prN) this.bloom.enabled = false;
+    else { this.renderer.shadowMap.enabled = false; this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); }); }
+    console.info("[quality] tier", q.tier);
   }
 }
 
