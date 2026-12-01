@@ -130,6 +130,31 @@ const LINES = [
   ["10 · Strip", "Strip.", 1], ["10 · Strip", "Too short: resist residue, defects.", 2.4], ["10 · Strip", "Too long: the surface gets damaged.", 2.1], ["10 · Strip", "Done right: a perfect layer.", 1.8],
   ["Outro", "Not too little. Not too much.", 1.9], ["Outro", "Follow the S-O-P, every step.", 1.8], ["Outro", "Precision is the miracle!", 1.6],
 ];
+// ?set=euv : narration for the "Tin to Light" EUV explainer
+const SET = new URLSearchParams(location.search).get("set") === "euv" ? "euv" : "sop";
+const EUV_LINES = [
+  ["Intro", "Long time no see! It's Hacimi, your fab manager!", 3.3], ["Intro", "Today I'll teach you how to make light… from tin!", 2.8],
+  ["Why tin?", "Chips need super tiny light: E-U-V, only thirteen point five nanometers.", 4.4], ["Why tin?", "And tin is the champion at making it!", 2],
+  ["1 · Melt", "First, melt the tin. It turns liquid at just two hundred thirty-two degrees.", 4],
+  ["2 · Droplets", "Push it through a tiny nozzle, and out come droplets: fifty thousand every second!", 4.3],
+  ["3 · Pre-pulse", "A small laser pulse hits each droplet and squishes it flat, like a pancake.", 4.2],
+  ["4 · Main pulse", "Then a giant C-O-2 laser blasts the pancake. BOOM!", 3], ["4 · Main pulse", "Plasma! About forty times hotter than the Sun's surface!", 3.1],
+  ["5 · EUV glow", "The hot tin ions shine out E-U-V light.", 2],
+  ["6 · Collect", "A huge curved mirror catches the light and focuses it to one point.", 3.3], ["6 · Collect", "Hydrogen gas blows the tin dust away, so the mirror stays clean.", 3.6],
+  ["7 · Scanner", "Send it into the scanner, and… light ON!", 2.8],
+  ["Recap", "Melt the tin, make droplets, squish, blast, catch the light.", 3.4], ["Recap", "That's how tin becomes light!", 1.4],
+  ["Outro", "Never heard of E-U-V? Ask your laoshi!", 2.5],
+];
+if (SET === "euv") {
+  LINES.splice(0, LINES.length, ...EUV_LINES);
+  const set = (k, v) => document.querySelectorAll(`[data-t="${k}"]`).forEach((el) => (el.textContent = v));
+  set("tag", "Rekam narasi EUV"); set("hello", "Isi suara Hacimi untuk video \"Tin to Light\" 🎙️");
+  set("intro", "Ada 16 kalimat pendek bahasa Inggris tentang cara cahaya EUV dibuat dari timah. Satu kalimat per layar, kira-kira 5 menit. Rekamanmu tersimpan di HP ini sampai kamu kirim.");
+  set("t4", "Suara ceria dan semangat, seperti host acara sains. Jelas dan tidak perlu buru-buru. Kalau salah, rekam ulang saja.");
+  set("t5", "Baca \"E-U-V\" dan \"C-O-2\" huruf per huruf. \"laoshi\" dibaca lǎoshī (老師).");
+  set("endHelp", "Kirim file ZIP ini ke chat Claude. Isinya semua rekaman yang sudah diberi nomor, jadi tinggal dimasukkan ke video.");
+  document.title = "Studio Suara Hacimi · EUV";
+}
 const T = {
   id: {},
   en: { tag: "Record Hacimi's voice", hello: "Hi! Thank you for voicing Hacimi 🐱", intro: "There are 46 short English lines for the video \"SOP or Scrap?\". One line per screen, about 10 minutes. Your recordings stay on this phone until you send them.",
@@ -137,9 +162,11 @@ const T = {
     begin: "Start (allow the microphone)", target: "Aim for about", sec: "seconds", noRush: "a bit longer is fine", hear: "Hear an example", rec: "RECORD", ready: "Ready to record", play: "Play", prev: "Back", next: "Next",
     all: "All lines", finish: "Finish & send", thanks: "Thank you!", share: "Send via WhatsApp / LINE / etc.", down: "Download ZIP file", endHelp: "Send this ZIP file to Dicky. It has every recording, already numbered, so he can drop them straight into the video.", back: "Back to recording" },
 };
+if (SET === "euv") Object.assign(T.en, { tag: "Record the EUV narration", hello: "Voice Hacimi for \"Tin to Light\" 🎙️", intro: "There are 16 short English lines about how EUV light is made from tin. One line per screen, about 5 minutes. Your recordings stay on this phone until you send them.",
+  t4: "Cheerful and energetic, like a science-show host. Clear, no need to rush. Made a mistake? Just record again.", t5: "Read \"E-U-V\" and \"C-O-2\" letter by letter. \"laoshi\" is lǎoshī (老師).", endHelp: "Send this ZIP file to the Claude chat. It has every recording, already numbered, ready for the video." });
 const MSG = {
-  id: { recording: "Merekam… tekan lagi untuk berhenti", stop: "STOP", good: "Bagus! ✓ Tekan Lanjut", long: "Agak panjang, tapi tidak apa-apa ✓", short: "Terlalu pendek? Coba rekam lagi", quiet: "Suara kecil sekali, dekatkan HP lalu rekam ulang", saved: "Tersimpan ✓", micDenied: "Mikrofon tidak bisa dipakai. Buka halaman ini di Chrome (Android) atau Safari (iPhone), lalu izinkan mikrofon.", missing: "Masih ada kalimat yang belum direkam: ", sure: "Tetap kirim yang sudah ada?", info: (n) => `${n} dari 46 kalimat sudah direkam.`, zipErr: "Gagal membuat file. Coba lagi." },
-  en: { recording: "Recording… tap again to stop", stop: "STOP", good: "Nice! ✓ Tap Next", long: "A bit long, but that's fine ✓", short: "Too short? Try again", quiet: "Very quiet. Hold the phone closer and record again", saved: "Saved ✓", micDenied: "The microphone isn't available. Open this page in Chrome (Android) or Safari (iPhone) and allow the microphone.", missing: "Some lines are not recorded yet: ", sure: "Send what you have anyway?", info: (n) => `${n} of 46 lines recorded.`, zipErr: "Couldn't create the file. Please try again." },
+  id: { recording: "Merekam… tekan lagi untuk berhenti", stop: "STOP", good: "Bagus! ✓ Tekan Lanjut", long: "Agak panjang, tapi tidak apa-apa ✓", short: "Terlalu pendek? Coba rekam lagi", quiet: "Suara kecil sekali, dekatkan HP lalu rekam ulang", saved: "Tersimpan ✓", micDenied: "Mikrofon tidak bisa dipakai. Buka halaman ini di Chrome (Android) atau Safari (iPhone), lalu izinkan mikrofon.", missing: "Masih ada kalimat yang belum direkam: ", sure: "Tetap kirim yang sudah ada?", info: (n) => `${n} dari ${LINES.length} kalimat sudah direkam.`, zipErr: "Gagal membuat file. Coba lagi." },
+  en: { recording: "Recording… tap again to stop", stop: "STOP", good: "Nice! ✓ Tap Next", long: "A bit long, but that's fine ✓", short: "Too short? Try again", quiet: "Very quiet. Hold the phone closer and record again", saved: "Saved ✓", micDenied: "The microphone isn't available. Open this page in Chrome (Android) or Safari (iPhone) and allow the microphone.", missing: "Some lines are not recorded yet: ", sure: "Send what you have anyway?", info: (n) => `${n} of ${LINES.length} lines recorded.`, zipErr: "Couldn't create the file. Please try again." },
 };
 const $ = (s) => document.querySelector(s);
 let lang = "id"; try { lang = localStorage.getItem("hvs.lang") || "id"; } catch (e) {}
@@ -154,7 +181,7 @@ const M = () => MSG[lang];
 
 // ---------- storage (IndexedDB, falls back to memory) ----------
 const mem = {}; let db = null;
-function openDB() { return new Promise((res) => { try { const r = indexedDB.open("hacimiVoice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
+function openDB() { return new Promise((res) => { try { const r = indexedDB.open(SET === "euv" ? "hacimiVoiceEUV" : "hacimiVoice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
 function put(i, v) { mem[i] = v; try { if (db) db.transaction("clips", "readwrite").objectStore("clips").put(v, i); } catch (e) {} }
 function loadAll() { return new Promise((res) => { try { if (!db) return res(); const tx = db.transaction("clips").objectStore("clips").openCursor(); tx.onsuccess = (e) => { const c = e.target.result; if (c) { mem[c.key] = c.value; c.continue(); } else res(); }; tx.onerror = () => res(); } catch (e) { res(); } }); }
 
@@ -192,7 +219,7 @@ function stopAll() { if (player) { player.pause(); player = null; } try { speech
 $("#bHear").onclick = () => {
   stopAll();
   try {
-    const u = new SpeechSynthesisUtterance(LINES[cur][1].replace("S-O-P", "S. O. P.")); u.lang = "en-US"; u.rate = 0.95; u.pitch = 1.25;
+    const u = new SpeechSynthesisUtterance(LINES[cur][1].replace("S-O-P", "S. O. P.").replace(/E-U-V/g, "E. U. V.").replace("C-O-2", "C. O. 2.").replace("laoshi", "lao-shir")); u.lang = "en-US"; u.rate = 0.95; u.pitch = 1.25;
     const v = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.startsWith("en")); const pick = v.find((x) => /female|samantha|google us|zira|aria|jenny/i.test(x.name)) || v[0]; if (pick) u.voice = pick;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -264,14 +291,14 @@ async function finish() {
     const script = LINES.map((l, i) => `${String(i + 1).padStart(2, "0")}  [${l[0]}]  ${l[1]}${mem[i] ? `  (${mem[i].dur.toFixed(1)} s)` : "  (missing)"}`).join("\n");
     files.push({ name: "script.txt", blob: new Blob([script], { type: "text/plain" }) });
     const z = await makeZip(files);
-    zipFile = new File([z], "hacimi_voice.zip", { type: "application/zip" });
+    zipFile = new File([z], SET === "euv" ? "euv_voice.zip" : "hacimi_voice.zip", { type: "application/zip" });
   } catch (e) { alert(M().zipErr); return; }
   $("#endInfo").textContent = M().info(n);
   $("#vRec").classList.add("hide"); $("#vEnd").classList.remove("hide");
   $("#bShare").classList.toggle("hide", !(navigator.canShare && navigator.canShare({ files: [zipFile] })));
 }
-$("#bShare").onclick = async () => { try { await navigator.share({ files: [zipFile], title: "Hacimi voice", text: "Hacimi voice recordings (46 lines)" }); } catch (e) {} };
-$("#bDown").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zipFile); a.download = "hacimi_voice.zip"; document.body.appendChild(a); a.click(); a.remove(); };
+$("#bShare").onclick = async () => { try { await navigator.share({ files: [zipFile], title: "Hacimi voice", text: `Hacimi voice recordings (${LINES.length} lines)` }); } catch (e) {} };
+$("#bDown").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zipFile); a.download = SET === "euv" ? "euv_voice.zip" : "hacimi_voice.zip"; document.body.appendChild(a); a.click(); a.remove(); };
 </script>
 </body>
 </html>
