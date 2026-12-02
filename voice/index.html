@@ -131,7 +131,7 @@ const LINES = [
   ["Outro", "Not too little. Not too much.", 1.9], ["Outro", "Follow the S-O-P, every step.", 1.8], ["Outro", "Precision is the miracle!", 1.6],
 ];
 // ?set=euv : narration for the "Tin to Light" EUV explainer
-const SET = new URLSearchParams(location.search).get("set") === "euv" ? "euv" : "sop";
+const SET = { euv: "euv", layer: "layer" }[new URLSearchParams(location.search).get("set")] || "sop";
 const EUV_LINES = [
   ["Intro", "Long time no see! It's Hacimi, your fab manager!", 3.3], ["Intro", "Today I'll teach you how to make light… from tin!", 2.8],
   ["Why tin?", "Chips need super tiny light: E-U-V, only thirteen point five nanometers.", 4.4], ["Why tin?", "And tin is the champion at making it!", 2],
@@ -145,6 +145,37 @@ const EUV_LINES = [
   ["Recap", "Melt the tin, make droplets, squish, blast, catch the light.", 3.4], ["Recap", "That's how tin becomes light!", 1.4],
   ["Outro", "Never heard of E-U-V? Ask your laoshi!", 2.5],
 ];
+// ?set=layer : "One Loop = One Layer" (4 characters; 4th field = who speaks, for the example voice)
+const H = "🐱 Hacimi", CM = "📷 Cammy", MS = "😈 Mr. Misalign", MC = "🤖 Mecha-Hacimi";
+const LAYER_LINES = [
+  [`${H} · Opening`, "Skyscrapers.", 1.3, "hac"], [`${H} · Opening`, "We're building one… on a chip!", 1.8, "hac"],
+  [`${MS} · The rival`, "Heh heh. Stack one floor a few nanometers off… and the whole tower is junk.", 5.5, "mis"],
+  [`${H} · The tower`, "Every chip is a tower: transistors on the ground floor…", 3.4, "hac"], [`${H} · The tower`, "…and ten to twenty floors of copper wiring on top!", 2.8, "hac"],
+  [`${H} · Fab Kitchen`, "Welcome to Hacimi's Fab Kitchen!", 2, "hac"], [`${H} · Fab Kitchen`, "Today's recipe: one floor of a chip.", 2.5, "hac"],
+  [`${H} · Step 1`, "Step one…", 1, "hac"], [`${H} · Step 1`, "Print the pattern with light: coat, expose, develop.", 3.3, "hac"],
+  [`${H} · Step 2`, "Step two…", 1, "hac"], [`${H} · Step 2`, "Etch the trenches, then fill them with copper.", 2.5, "hac"],
+  [`${H} · Step 3`, "And step three…", 1.3, "hac"], [`${H} · Step 3`, "Polish it perfectly flat, so the next floor sits level.", 3.5, "hac"],
+  [`${H} · Show-off`, "And here's one I made earlier!", 1.8, "hac"],
+  [`${CM} · Shocked`, "Fifteen floors?! That's fifteen loops!", 2.4, "cam"],
+  [`${H} · Stacking`, "Yep! Every floor takes one full trip through the loop.", 2.8, "hac"], [`${H} · Stacking`, "Then repeat… and repeat!", 1.5, "hac"],
+  [`${MC} · Fact check`, "Mecha-Hacimi fact check: a three nanometer chip uses over twenty E-U-V layers.", 5.2, "mec"], [`${MC} · Fact check`, "Legit.", 0.6, "mec"],
+  [`${CM} · Overconfident`, "Leave the stacking to me!", 1.1, "cam"],
+  [`${H} · Deadpan`, "Nope. A few nanometers off, and the wires miss the floor below.", 3.9, "hac"], [`${CM} · Deadpan`, "Really?", 0.5, "cam"],
+  [`${H} · The rule`, "Every floor must land within one point five nanometers of the one below.", 4.1, "hac"],
+  [`${CM} · After the boom`, "Short circuit…", 0.8, "cam"], [`${H} · After the boom`, "…and that's why every floor gets aligned!", 2.1, "hac"],
+  [`${H} · Success`, "Now THAT is a working chip!", 1.8, "hac"],
+  [`${H} · Ending (soft)`, "Dozens of loops. Months in the fab…", 2.3, "hac"], [`${H} · Ending (soft)`, "…all inside the chip in your pocket.", 2.1, "hac"],
+];
+if (SET === "layer") {
+  LINES.splice(0, LINES.length, ...LAYER_LINES);
+  const set = (k, v) => document.querySelectorAll(`[data-t="${k}"]`).forEach((el) => (el.textContent = v));
+  set("tag", "Rekam suara video \"One Loop\""); set("hello", "Isi suara video \"One Loop = One Layer\" 🎙️");
+  set("intro", "Ada 28 kalimat pendek bahasa Inggris untuk 4 karakter. Nama karakter tertulis di atas tiap kalimat. Kira-kira 8 menit. Rekamanmu tersimpan di HP ini sampai kamu kirim.");
+  set("t4", "🐱 Hacimi: ceria, seperti host acara masak. 📷 Cammy: tinggi dan heboh. 😈 Mr. Misalign: berat, pelan, licik. 🤖 Mecha-Hacimi: datar seperti robot. Efek suara robot dan pitch nanti ditambahkan Claude, jadi cukup aktingnya saja.");
+  set("t5", "Kalimat bertanda \"…\" dibaca dengan jeda dramatis. \"E-U-V\" dibaca huruf per huruf.");
+  set("endHelp", "Kirim file ZIP ini ke chat Claude. Isinya semua rekaman yang sudah diberi nomor, jadi tinggal dimasukkan ke video.");
+  document.title = "Studio Suara · One Loop = One Layer";
+}
 if (SET === "euv") {
   LINES.splice(0, LINES.length, ...EUV_LINES);
   const set = (k, v) => document.querySelectorAll(`[data-t="${k}"]`).forEach((el) => (el.textContent = v));
@@ -164,6 +195,8 @@ const T = {
 };
 if (SET === "euv") Object.assign(T.en, { tag: "Record the EUV narration", hello: "Voice Hacimi for \"Tin to Light\" 🎙️", intro: "There are 16 short English lines about how EUV light is made from tin. One line per screen, about 5 minutes. Your recordings stay on this phone until you send them.",
   t4: "Cheerful and energetic, like a science-show host. Clear, no need to rush. Made a mistake? Just record again.", t5: "Read \"E-U-V\" and \"C-O-2\" letter by letter. \"laoshi\" is lǎoshī (老師).", endHelp: "Send this ZIP file to the Claude chat. It has every recording, already numbered, ready for the video." });
+if (SET === "layer") Object.assign(T.en, { tag: "Record the \"One Loop\" voices", hello: "Voice \"One Loop = One Layer\" 🎙️", intro: "There are 28 short English lines for 4 characters. The character's name is shown above each line. About 8 minutes. Your recordings stay on this phone until you send them.",
+  t4: "🐱 Hacimi: cheerful, like a cooking-show host. 📷 Cammy: high and excitable. 😈 Mr. Misalign: low, slow, sneaky. 🤖 Mecha-Hacimi: flat, like a robot. Claude adds the robot effect and pitch later, so just act it out.", t5: "Lines with \"…\" get a dramatic pause. Read \"E-U-V\" letter by letter.", endHelp: "Send this ZIP file to the Claude chat. It has every recording, already numbered, ready for the video." });
 const MSG = {
   id: { recording: "Merekam… tekan lagi untuk berhenti", stop: "STOP", good: "Bagus! ✓ Tekan Lanjut", long: "Agak panjang, tapi tidak apa-apa ✓", short: "Terlalu pendek? Coba rekam lagi", quiet: "Suara kecil sekali, dekatkan HP lalu rekam ulang", saved: "Tersimpan ✓", micDenied: "Mikrofon tidak bisa dipakai. Buka halaman ini di Chrome (Android) atau Safari (iPhone), lalu izinkan mikrofon.", missing: "Masih ada kalimat yang belum direkam: ", sure: "Tetap kirim yang sudah ada?", info: (n) => `${n} dari ${LINES.length} kalimat sudah direkam.`, zipErr: "Gagal membuat file. Coba lagi." },
   en: { recording: "Recording… tap again to stop", stop: "STOP", good: "Nice! ✓ Tap Next", long: "A bit long, but that's fine ✓", short: "Too short? Try again", quiet: "Very quiet. Hold the phone closer and record again", saved: "Saved ✓", micDenied: "The microphone isn't available. Open this page in Chrome (Android) or Safari (iPhone) and allow the microphone.", missing: "Some lines are not recorded yet: ", sure: "Send what you have anyway?", info: (n) => `${n} of ${LINES.length} lines recorded.`, zipErr: "Couldn't create the file. Please try again." },
@@ -181,7 +214,7 @@ const M = () => MSG[lang];
 
 // ---------- storage (IndexedDB, falls back to memory) ----------
 const mem = {}; let db = null;
-function openDB() { return new Promise((res) => { try { const r = indexedDB.open(SET === "euv" ? "hacimiVoiceEUV" : "hacimiVoice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
+function openDB() { return new Promise((res) => { try { const r = indexedDB.open({ euv: "hacimiVoiceEUV", layer: "hacimiVoiceLayer" }[SET] || "hacimiVoice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
 function put(i, v) { mem[i] = v; try { if (db) db.transaction("clips", "readwrite").objectStore("clips").put(v, i); } catch (e) {} }
 function loadAll() { return new Promise((res) => { try { if (!db) return res(); const tx = db.transaction("clips").objectStore("clips").openCursor(); tx.onsuccess = (e) => { const c = e.target.result; if (c) { mem[c.key] = c.value; c.continue(); } else res(); }; tx.onerror = () => res(); } catch (e) { res(); } }); }
 
@@ -219,7 +252,7 @@ function stopAll() { if (player) { player.pause(); player = null; } try { speech
 $("#bHear").onclick = () => {
   stopAll();
   try {
-    const u = new SpeechSynthesisUtterance(LINES[cur][1].replace("S-O-P", "S. O. P.").replace(/E-U-V/g, "E. U. V.").replace("C-O-2", "C. O. 2.").replace("laoshi", "lao-shir")); u.lang = "en-US"; u.rate = 0.95; u.pitch = 1.25;
+    const u = new SpeechSynthesisUtterance(LINES[cur][1].replace("S-O-P", "S. O. P.").replace(/E-U-V/g, "E. U. V.").replace("C-O-2", "C. O. 2.").replace("laoshi", "lao-shir")); u.lang = "en-US"; const who = LINES[cur][3] || "hac"; u.rate = { hac: 0.95, cam: 1.05, mis: 0.85, mec: 0.85 }[who]; u.pitch = { hac: 1.25, cam: 1.7, mis: 0.5, mec: 0.9 }[who];
     const v = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.startsWith("en")); const pick = v.find((x) => /female|samantha|google us|zira|aria|jenny/i.test(x.name)) || v[0]; if (pick) u.voice = pick;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -291,14 +324,14 @@ async function finish() {
     const script = LINES.map((l, i) => `${String(i + 1).padStart(2, "0")}  [${l[0]}]  ${l[1]}${mem[i] ? `  (${mem[i].dur.toFixed(1)} s)` : "  (missing)"}`).join("\n");
     files.push({ name: "script.txt", blob: new Blob([script], { type: "text/plain" }) });
     const z = await makeZip(files);
-    zipFile = new File([z], SET === "euv" ? "euv_voice.zip" : "hacimi_voice.zip", { type: "application/zip" });
+    zipFile = new File([z], ({ euv: "euv_voice.zip", layer: "layer_voice.zip" }[SET] || "hacimi_voice.zip"), { type: "application/zip" });
   } catch (e) { alert(M().zipErr); return; }
   $("#endInfo").textContent = M().info(n);
   $("#vRec").classList.add("hide"); $("#vEnd").classList.remove("hide");
   $("#bShare").classList.toggle("hide", !(navigator.canShare && navigator.canShare({ files: [zipFile] })));
 }
 $("#bShare").onclick = async () => { try { await navigator.share({ files: [zipFile], title: "Hacimi voice", text: `Hacimi voice recordings (${LINES.length} lines)` }); } catch (e) {} };
-$("#bDown").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zipFile); a.download = SET === "euv" ? "euv_voice.zip" : "hacimi_voice.zip"; document.body.appendChild(a); a.click(); a.remove(); };
+$("#bDown").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zipFile); a.download = ({ euv: "euv_voice.zip", layer: "layer_voice.zip" }[SET] || "hacimi_voice.zip"); document.body.appendChild(a); a.click(); a.remove(); };
 </script>
 </body>
 </html>
