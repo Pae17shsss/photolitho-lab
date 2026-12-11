@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Last Thursday — Studio Dubbing</title>
+<style>
+:root{--bg:#0d0f13;--card:#171a20;--line:#252a33;--txt:#e9ecf1;--mut:#8b93a1;--acc:#ffd60a;--rec:#ff3b30;--ok:#2ecc71}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(#0d0f13,#0d0f13ee);padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0;letter-spacing:.5px}h1 b{color:var(--acc)}
+.sub{color:var(--mut);font-size:12px}
+.vidwrap{position:relative;margin:8px auto 0;max-width:420px}
+video{width:100%;max-height:42vh;display:block;margin:0 auto;border-radius:12px;background:#000;object-fit:contain}
+.prompt{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;pointer-events:none}
+.prompt.on{display:flex}
+.prompt .box{background:#000c;border:2px solid var(--rec);border-radius:14px;margin:10px;padding:10px 12px;text-align:center;max-width:94%}
+.prompt .cnt{font-size:48px;font-weight:900;color:var(--acc)}
+.prompt .t1{font-size:19px;font-weight:800}.prompt .t2{font-size:13px;color:#ffe7a8}
+.bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--rec);width:0}
+.tabs{display:flex;gap:6px;margin-top:8px}.tabs button{flex:1}
+button{background:#232833;color:var(--txt);border:1px solid #303644;border-radius:10px;padding:8px 10px;font:600 14px Inter,system-ui;cursor:pointer}
+button.on{background:var(--acc);color:#111;border-color:var(--acc)}button.rec{background:var(--rec);border-color:var(--rec)}button.ok{background:#1e7a45;border-color:#1e7a45}
+button:disabled{opacity:.4}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px}.chip{white-space:nowrap;padding:6px 10px;border-radius:20px;font-size:13px}
+main{padding:10px 12px 120px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.card.done{border-color:#1e7a45}.card.cur{outline:2px solid var(--acc)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who{font-weight:900;letter-spacing:1px;font-size:13px}.tm{color:var(--mut);font-size:12px;margin-left:auto}
+.id{font-size:17px;font-weight:700;margin:6px 0 2px}.en{color:#ffe7a8;font-size:13px}.note{color:var(--mut);font-size:12px;font-style:italic}
+.ctl{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ctl button{padding:7px 9px;font-size:13px}
+.nudge{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+.prog{font-size:13px;color:var(--mut)}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0d0f13f2;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:20}
+footer button{flex:1;padding:12px}
+.help{background:#12161c;border:1px dashed #3a4150;border-radius:12px;padding:10px 12px;color:#c7cdd8;font-size:13px}
+input[type=range]{width:90px}
+.badge{font-size:11px;padding:2px 7px;border-radius:10px;background:#2a303b;color:#cfd6df}
+</style>
+</head>
+<body>
+<header>
+  <h1>THE LAST THURSDAY • <b>Studio Dubbing</b> <span id="epname" class="sub"></span></h1>
+  <div class="vidwrap">
+    <video id="v" playsinline preload="auto" src="ep3_proxy.mp4"></video>
+    <div class="prompt" id="prompt"><div class="box"><div class="cnt" id="pc"></div><div class="t1" id="pt1"></div><div class="t2" id="pt2"></div><div class="bar"><i id="pbar"></i></div></div></div>
+  </div>
+  <div class="tabs"><button id="tabL" class="on">🎙 Dialog</button><button id="tabS">🔊 SFX</button><button id="tabP">▶ Preview</button></div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"></main>
+<footer><button id="btnPrev">▶ Putar semua</button><button id="btnSend" class="ok">📦 Kirim ke Claude</button></footer>
+<script>
+const $ = s => document.querySelector(s); const V = $('#v');
+const COL = {AKU:'#7bd88f',REY:'#ff6b5e',LEO:'#5aa9ff',FADIL:'#c3d36a',CHRIS:'#46c49a',CYRUS:'#b48cff',VERNNY:'#f2a65a',OJAN:'#d9c26a',PAZ:'#c58cff',ZEN:'#ff8a7a',GABBI:'#ff9ec4'};
+let S = null, tab = 'L', filt = new URLSearchParams(location.search).get('char') || 'SEMUA', takes = {}, stream = null, rec = null, recBusy = false, AC = null, bufCache = {};
+// ---------- IndexedDB ----------
+const DBN = 'lt-studio-ep3'; let db;
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('takes'); r.onsuccess = () => { db = r.result; res(); }; r.onerror = rej; }); }
+function put(k, v) { return new Promise(r => { const tx = db.transaction('takes', 'readwrite'); tx.objectStore('takes').put(v, k); tx.oncomplete = r; }); }
+function del(k) { return new Promise(r => { const tx = db.transaction('takes', 'readwrite'); tx.objectStore('takes').delete(k); tx.oncomplete = r; }); }
+function all() { return new Promise(r => { const out = {}; const tx = db.transaction('takes'); const st = tx.objectStore('takes'); st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out[c.key] = c.value; c.continue(); } else r(out); }; }); }
+// ---------- helpers ----------
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), x = (s % 60).toFixed(1).padStart(4, '0'); return `${m}:${x}`; };
+function mime() { for (const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+async function mic() { if (stream) return stream; stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1 } }); return stream; }
+function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC; }
+function items() { if (tab === 'S') return S.sfx.map((s, i) => ({ type: 'sfx', key: 'S' + String(i + 1).padStart(2, '0'), who: 'SFX', s: s[0], e: s[0] + 2.5, id: s[1], en: s[2], note: '' })); return S.lines.map(l => ({ type: 'line', key: l[0], who: l[1], s: l[2], e: l[3], id: l[4], en: l[5], note: l[6] })).filter(l => filt === 'SEMUA' || l.who === filt); }
+// ---------- UI ----------
+function chips() { const c = $('#chips'); c.innerHTML = ''; if (tab !== 'L') { c.style.display = 'none'; return; } c.style.display = 'flex';
+  ['SEMUA', ...Object.keys(COL)].forEach(k => { const n = S.lines.filter(l => k === 'SEMUA' || l[1] === k); const d = n.filter(l => takes[l[0]]).length; if (k !== 'SEMUA' && !n.length) return;
+    const b = document.createElement('button'); b.className = 'chip' + (filt === k ? ' on' : ''); b.style.borderColor = COL[k] || '#555'; b.textContent = `${k} ${d}/${n.length}`; b.onclick = () => { filt = k; history.replaceState(null, '', k === 'SEMUA' ? location.pathname : '?char=' + k); render(); }; c.appendChild(b); }); }
+function render() { chips(); const m = $('#main'); m.innerHTML = '';
+  if (tab === 'P') { const nL = S.lines.length, dL = S.lines.filter(l => takes[l[0]]).length, nS = S.sfx.length, dS = S.sfx.filter((s, i) => takes['S' + String(i + 1).padStart(2, '0')]).length;
+    m.innerHTML = `<div class="card"><div class="id">Progres</div><div class="prog">Dialog: <b>${dL}/${nL}</b> • SFX: <b>${dS}/${nS}</b></div>
+      <div class="ctl"><button id="pp">▶ Putar video + semua rekaman</button><button id="st">■ Stop</button></div>
+      <div class="ctl"><label class="nudge">Volume suara <input id="gv" type="range" min="0" max="2" step=".05" value="1"></label><label class="nudge">Volume SFX <input id="gs" type="range" min="0" max="2" step=".05" value="1"></label><label class="nudge">Musik latar <input id="gm" type="range" min="0" max="1.5" step=".05" value="0.6"></label></div><div class="note">Musik latar ini opsional dan hanya untuk preview. Kalau mau dipakai di video final, bilang ke Claude.</div></div>
+      <div class="help"><b>Cara kirim:</b> tekan <b>📦 Kirim ke Claude</b>. Semua rekamanmu dibungkus jadi satu file ZIP. Di HP, menu bagikan akan muncul, jadi kamu bisa langsung pilih aplikasi Claude. Kalau tidak muncul, ZIP-nya terunduh, lalu lampirkan file itu di chat.<br><br><b>Mau bagi tugas ke teman?</b> Pilih karakternya di tab Dialog, lalu salin link halaman ini (alamatnya otomatis berisi <code>?char=NAMA</code>). Temanmu cukup merekam baris karakter itu, lalu mengirim ZIP-nya sendiri. Semua ZIP nanti aku gabungkan.<br><br>Rekaman tersimpan otomatis di HP/browser ini, jadi aman kalau halaman tertutup.</div>
+      <div class="ctl"><button id="wipe">🗑 Hapus semua rekaman</button></div>`;
+    $('#pp').onclick = () => playAll(); $('#st').onclick = stopAll; $('#wipe').onclick = async () => { if (confirm('Hapus semua rekaman di perangkat ini?')) { for (const k in takes) await del(k); takes = {}; render(); } }; return; }
+  if (tab === 'L') m.insertAdjacentHTML('beforeend', `<div class="help">🎧 Pakai earphone kalau bisa. Tekan <b>● Rekam</b>: video mulai 1,5 detik sebelum baris itu, lalu hitung mundur, dan kalimat muncul di layar. Rekaman berhenti sendiri. Kalau timing kurang pas, geser dengan <b>−/+</b>.</div>`);
+  else m.insertAdjacentHTML('beforeend', `<div class="help">🔊 Tiap cue bisa <b>direkam</b> (misalnya foley: ketuk meja, remas plastik) atau <b>diunggah</b> dari file suara. Waktu mulai cue bisa digeser dengan −/+.</div>`);
+  for (const it of items()) { const tk = takes[it.key]; const d = document.createElement('div'); d.className = 'card' + (tk ? ' done' : ''); d.id = 'c_' + it.key;
+    d.innerHTML = `<div class="row"><span class="who" style="color:${COL[it.who] || '#ddd'}">${it.who}</span>${it.note ? `<span class="badge">${it.note}</span>` : ''}<span class="tm">${fmt(it.s)} – ${fmt(it.e)}</span></div>
+      <div class="id">${it.id}</div><div class="en">${it.en}</div>
+      <div class="ctl"><button data-a="look">👁 Lihat</button><button data-a="rec" class="rec">● Rekam</button>${it.type === 'sfx' ? '<button data-a="up">⬆ Upload</button>' : ''}<button data-a="play" ${tk ? '' : 'disabled'}>▶ Dengar</button><button data-a="del" ${tk ? '' : 'disabled'}>↺</button>
+      <span class="nudge">geser <button data-a="m">−</button><b id="n_${it.key}">${tk ? (tk.nudge >= 0 ? '+' : '') + tk.nudge.toFixed(2) : '+0.00'}s</b><button data-a="p">+</button></span></div>`;
+    d.querySelectorAll('button').forEach(b => b.onclick = () => act(b.dataset.a, it)); $('#main').appendChild(d); } }
+// ---------- actions ----------
+async function act(a, it) {
+  if (a === 'look') { V.muted = true; V.currentTime = Math.max(0, it.s - 1); V.play(); const stopAt = it.e + .5; const h = () => { if (V.currentTime >= stopAt) { V.pause(); V.removeEventListener('timeupdate', h); } }; V.addEventListener('timeupdate', h); }
+  if (a === 'rec') record(it);
+  if (a === 'play') { const tk = takes[it.key]; if (!tk) return; V.muted = true; const off = tk.vt + tk.nudge; V.currentTime = Math.max(0, Math.min(it.s - .6, off)); await V.play(); playTakesFrom([it.key], V.currentTime); const stopAt = it.e + 1; const h = () => { if (V.currentTime >= stopAt) { V.pause(); stopAll(); V.removeEventListener('timeupdate', h); } }; V.addEventListener('timeupdate', h); }
+  if (a === 'del') { await del(it.key); delete takes[it.key]; delete bufCache[it.key]; render(); }
+  if (a === 'm' || a === 'p') { const tk = takes[it.key]; if (!tk) return; tk.nudge = Math.round((tk.nudge + (a === 'p' ? .05 : -.05)) * 100) / 100; await put(it.key, tk); $('#n_' + it.key).textContent = (tk.nudge >= 0 ? '+' : '') + tk.nudge.toFixed(2) + 's'; }
+  if (a === 'up') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; takes[it.key] = { blob: f, mime: f.type || 'audio/mpeg', vt: it.s, nudge: 0, name: f.name, type: it.type }; await put(it.key, takes[it.key]); delete bufCache[it.key]; render(); }; inp.click(); }
+}
+async function record(it) { if (recBusy) return; try { await mic(); } catch (e) { alert('Izin mikrofon ditolak. Izinkan mikrofon di pengaturan browser lalu coba lagi.'); return; }
+  recBusy = true; document.querySelectorAll('.card').forEach(c => c.classList.remove('cur')); const card = $('#c_' + it.key); card && card.classList.add('cur'); card && card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const pre = 1.5, post = it.type === 'sfx' ? 2.5 : .8; V.muted = true; V.pause(); V.currentTime = Math.max(0, it.s - pre); await new Promise(r => V.addEventListener('seeked', r, { once: true }));
+  const chunks = []; const mt = mime(); rec = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const P = $('#prompt'); P.classList.add('on'); $('#pt1').textContent = it.id; $('#pt2').textContent = it.who + (it.note ? ' • ' + it.note : '');
+  let vt0 = null; rec.onstart = () => { vt0 = V.currentTime; };
+  rec.start(); await V.play(); if (vt0 === null) vt0 = V.currentTime;
+  const endAt = it.e + post; await new Promise(res => { const tick = () => { const ct = V.currentTime; const left = it.s - ct; $('#pc').textContent = left > 0 ? Math.ceil(left) : (ct < it.e ? '🎙' : '…'); $('#pbar').style.width = (100 * Math.min(1, Math.max(0, (ct - it.s) / (it.e - it.s)))) + '%';
+      if (ct >= endAt || V.paused && ct > it.s) return res(); requestAnimationFrame(tick); }; tick(); });
+  rec.stop(); V.pause(); await new Promise(r => rec.onstop = r); P.classList.remove('on');
+  const blob = new Blob(chunks, { type: rec.mimeType || mt || 'audio/webm' }); takes[it.key] = { blob, mime: blob.type, vt: vt0, nudge: 0, type: it.type, at: Date.now() }; await put(it.key, takes[it.key]); delete bufCache[it.key]; recBusy = false; render();
+  const nx = items().find(x => !takes[x.key] && x.s > it.s); if (nx) { const c2 = $('#c_' + nx.key); c2 && c2.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+// ---------- playback ----------
+let srcs = [];
+async function buf(k) { if (bufCache[k]) return bufCache[k]; const ab = await takes[k].blob.arrayBuffer(); bufCache[k] = await ac().decodeAudioData(ab.slice(0)); return bufCache[k]; }
+async function playTakesFrom(keys, vt) { const ctx = ac(); await ctx.resume(); const gv = +($('#gv')?.value || 1), gs = +($('#gs')?.value || 1); const now = ctx.currentTime;
+  for (const k of keys) { const tk = takes[k]; if (!tk) continue; const b = await buf(k); const st = tk.vt + tk.nudge; const g = ctx.createGain(); g.gain.value = tk.type === 'sfx' ? gs : gv; const s = ctx.createBufferSource(); s.buffer = b; s.connect(g).connect(ctx.destination);
+    const vnow = V.currentTime; const delay = st - vnow; if (delay >= 0) s.start(now + delay); else if (-delay < b.duration) s.start(now, -delay); else continue; srcs.push(s); } }
+function stopAll() { srcs.forEach(s => { try { s.stop(); } catch (e) { } }); srcs = []; }
+let musicBuf = null;
+async function playAll() { stopAll(); V.muted = true; V.currentTime = 0; await new Promise(r => V.addEventListener('seeked', r, { once: true })); await V.play(); playTakesFrom(Object.keys(takes), 0);
+  const gm = +($('#gm')?.value ?? .6); if (gm > 0) { try { if (!musicBuf) musicBuf = await ac().decodeAudioData(await (await fetch('music_bed_ep3.mp3')).arrayBuffer()); const ctx = ac(); const g = ctx.createGain(); g.gain.value = gm; const s = ctx.createBufferSource(); s.buffer = musicBuf; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime, V.currentTime); srcs.push(s); } catch (e) { } } }
+V.addEventListener('pause', () => { if (!recBusy) stopAll(); });
+// ---------- zip ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zip(files) { const parts = [], cen = []; let off = 0; const enc = new TextEncoder();
+  for (const f of files) { const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(await f.data.arrayBuffer()); const name = enc.encode(f.name); const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(8, 0, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), name); off += 30 + name.length + data.length; }
+  const cs = cen.reduce((a, b) => a + b.length, 0); const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/zip' }); }
+function ext(m) { return m.includes('mp4') ? 'm4a' : m.includes('ogg') ? 'ogg' : m.includes('mpeg') ? 'mp3' : m.includes('wav') ? 'wav' : 'webm'; }
+$('#btnSend').onclick = async () => { const ks = Object.keys(takes); if (!ks.length) { alert('Belum ada rekaman.'); return; }
+  const files = []; const man = { episode: S.title, made: new Date().toISOString(), filter: filt, takes: [] };
+  for (const k of ks.sort()) { const tk = takes[k]; const fn = (tk.type === 'sfx' ? 'sfx/' : 'vo/') + k + '.' + ext(tk.mime || ''); files.push({ name: fn, data: tk.blob }); man.takes.push({ key: k, type: tk.type, file: fn, start: +(tk.vt + tk.nudge).toFixed(3), nudge: tk.nudge, mime: tk.mime }); }
+  files.unshift({ name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify(man, null, 1)) });
+  const blob = await zip(files); const name = `LT_EP3_dub${filt !== 'SEMUA' ? '_' + filt : ''}_${ks.length}take.zip`; const file = new File([blob], name, { type: 'application/zip' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name, text: 'Rekaman dubbing The Last Thursday EP3' }); return; } catch (e) { } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => alert('ZIP sudah diunduh: ' + name + '\nLampirkan file ini di chat Claude.'), 300); };
+$('#btnPrev').onclick = () => playAll();
+['L', 'S', 'P'].forEach(k => $('#tab' + k).onclick = () => { tab = k; ['L', 'S', 'P'].forEach(x => $('#tab' + x).classList.toggle('on', x === k)); render(); });
+(async () => { await idb(); S = await (await fetch('script.json?v=1')).json(); $('#epname').textContent = '• ' + S.title; takes = await all(); render(); })();
+</script>
+</body>
+</html>
