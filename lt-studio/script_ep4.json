@@ -1,0 +1,37 @@
+{"title":"EPISODE 4 — LANTAI LIMA","duration":240,
+"lines":[
+["L01","AKU",1.0,5.0,"Jam enam sore. Mataharinya hampir habis.","Six p.m. The sun was almost gone.","narasi"],
+["L02","ZEN",12.6,17.6,"Jangan telepon lagi. Ngecas HP susah. Chat aja.","Don't call again. Charging is hard. Just text.","telepon, berbisik"],
+["L03","AKU",27.0,30.6,"Mereka nurunin tali dari sprei.","They lowered a rope made of bedsheets.","narasi"],
+["L04","CHRIS",31.2,37.2,"Sprei kuat buat air. Buat badan orang, nggak. Jangan dicoba.","Sheets can hold water. Not a person. Don't even try.","telepon"],
+["L05","FADIL",44.4,46.0,"...Aman.","...Clear.","berbisik"],
+["L06","OJAN",57.0,62.6,"Tangga darurat timur nyambung sampai lantai lima. Pintu lantai tiga kebuka ke arah tangga.","The east fire stairs go up to five. The third-floor door opens into the stairwell.","pelan"],
+["L07","REY",63.0,65.4,"Ganjal aja.","Then we wedge it.",""],
+["L08","CHRIS",66.0,71.0,"Satu suara, dua puluh detik. Jangan lebih lama dari itu di satu tempat.","One sound, twenty seconds. Don't stay anywhere longer than that.","pelan"],
+["L09","CYRUS",71.5,78.0,"Tiga HP di tangga barat, bunyi gantian. Mereka turun ke barat, kita naik di timur.","Three phones in the west stairs, ringing in turns. They go down the west side, we go up the east.","datar"],
+["L10","OJAN",78.5,82.2,"Pintu lantai lima dirantai dari luar. Bukan sama mereka.","The fifth-floor door is chained from the outside. Not by them.",""],
+["L11","REY",82.6,84.4,"Tang potong.","Bolt cutter.",""],
+["L12","LEO",85.0,91.0,"Gue di sini. Kalau HP kalian mati, kalian sendirian. Jadi... jangan mati.","I'm staying here. If your phones die, you're on your own. So... don't die.","serius"],
+["L13","VERNNY",91.4,94.8,"Gue yang terakhir turun.","I'll be the last one down.","tenang"],
+["L14","LEO",103.0,106.6,"Lintik... ayo, turun kalian.","Damn it... come on, go down.","berbisik"],
+["L15","LEO",108.0,113.0,"...delapan belas... sembilan belas...","...eighteen... nineteen...","berbisik, menghitung"],
+["L16","OJAN",121.0,123.4,"Ini pintunya.","This is the door.","berbisik"],
+["L17","AKU",150.4,153.8,"Bunyi ketiga terlalu keras.","The third snap was too loud.","narasi"],
+["L18","REY",160.4,162.0,"Masuk.","In.","berbisik"],
+["L19","PAZ",175.0,177.6,"Dahan-dahan...","Slowly...","berbisik"],
+["L20","ZEN",192.4,194.2,"...Jalan. Sekarang.","...Move. Now.","berbisik"],
+["L21","LEO",210.2,211.6,"Cepat!","Hurry!","berbisik keras"],
+["L22","CYRUS",228.0,230.6,"Edi wow. Hidup juga.","Well, wow. Still alive.","datar"],
+["L23","LEO",233.4,235.8,"...Kita berangkat malam ini.","...We leave tonight.","pelan"]
+],
+"chats":[
+[18.2,"ZEN","Tangga utama 3F–4F penuh.","Main stairs 3F–4F are full."],
+[20.4,"PAZ","Koridor 4F, kira-kira enam.","4F hallway, about six."],
+[22.6,"GABBI","Air tinggal setengah botol.","Half a bottle of water left."],
+[24.4,"AKU","Tunggu. Kami kirim air.","Wait. We're sending water."],
+[50.2,"PAZ","Salamat. Dua hari kami cuma minum setengah botol.","Thank you. For two days we only drank half a bottle."],
+[156.4,"LEO","HP ketiga mati. Baterai.","Phone #3 died. Battery."]
+],
+"sfx":[],
+"clock":[[0,"18:02"],[56,"19:40"],[96,"20:15"],[114,"20:16"],[170,"20:23"],[196,"20:25"],[226,"20:31"]]
+}
