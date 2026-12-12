@@ -58,7 +58,7 @@ let S = null, tab = 'L', filt = new URLSearchParams(location.search).get('char')
 // ---------- IndexedDB ----------
 const EP = (new URLSearchParams(location.search).get('ep') || '4').replace(/[^0-9]/g, '') || '4';
 const EPF = EP === '3' ? { script: 'script.json', proxy: 'ep3_proxy.mp4', bed: 'music_bed_ep3.mp3' } : { script: `script_ep${EP}.json`, proxy: `ep${EP}_proxy.mp4`, bed: `bed_ep${EP}.mp3` };
-document.getElementById('v').src = EPF.proxy + '?v=3';
+document.getElementById('v').src = EPF.proxy + '?v=4';
 const DBN = 'lt-studio-ep' + EP; let db;
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('takes'); r.onsuccess = () => { db = r.result; res(); }; r.onerror = rej; }); }
 function put(k, v) { return new Promise(r => { const tx = db.transaction('takes', 'readwrite'); tx.objectStore('takes').put(v, k); tx.oncomplete = r; }); }
@@ -120,7 +120,7 @@ async function playTakesFrom(keys, vt) { const ctx = ac(); await ctx.resume(); c
 function stopAll() { srcs.forEach(s => { try { s.stop(); } catch (e) { } }); srcs = []; }
 let musicBuf = null;
 async function playAll() { stopAll(); V.muted = true; V.currentTime = 0; await new Promise(r => V.addEventListener('seeked', r, { once: true })); await V.play(); playTakesFrom(Object.keys(takes), 0);
-  const gm = +($('#gm')?.value ?? .6); if (gm > 0) { try { if (!musicBuf) musicBuf = await ac().decodeAudioData(await (await fetch(EPF.bed + '?v=3')).arrayBuffer()); const ctx = ac(); const g = ctx.createGain(); g.gain.value = gm; const s = ctx.createBufferSource(); s.buffer = musicBuf; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime, V.currentTime); srcs.push(s); } catch (e) { } } }
+  const gm = +($('#gm')?.value ?? .6); if (gm > 0) { try { if (!musicBuf) musicBuf = await ac().decodeAudioData(await (await fetch(EPF.bed + '?v=4')).arrayBuffer()); const ctx = ac(); const g = ctx.createGain(); g.gain.value = gm; const s = ctx.createBufferSource(); s.buffer = musicBuf; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime, V.currentTime); srcs.push(s); } catch (e) { } } }
 V.addEventListener('pause', () => { if (!recBusy) stopAll(); });
 // ---------- zip ----------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -143,7 +143,7 @@ $('#btnSend').onclick = async () => { const ks = Object.keys(takes); if (!ks.len
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => alert('ZIP sudah diunduh: ' + name + '\nLampirkan file ini di chat Claude.'), 300); };
 $('#btnPrev').onclick = () => playAll();
 ['L', 'S', 'P'].forEach(k => $('#tab' + k).onclick = () => { tab = k; ['L', 'S', 'P'].forEach(x => $('#tab' + x).classList.toggle('on', x === k)); render(); });
-(async () => { await idb(); S = await (await fetch(EPF.script + '?v=3')).json(); $('#epname').innerHTML = '• ' + S.title + ` <a href="?ep=${EP === '3' ? 4 : 3}" style="color:#ffd60a;font-size:.8em;margin-left:8px">→ EP${EP === '3' ? 4 : 3}</a>`; takes = await all(); render(); })();
+(async () => { await idb(); S = await (await fetch(EPF.script + '?v=4')).json(); $('#epname').innerHTML = '• ' + S.title + ` <a href="?ep=${EP === '3' ? 4 : 3}" style="color:#ffd60a;font-size:.8em;margin-left:8px">→ EP${EP === '3' ? 4 : 3}</a>`; takes = await all(); render(); })();
 </script>
 </body>
 </html>

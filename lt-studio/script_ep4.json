@@ -1,6 +1,6 @@
 {
 "title": "EPISODE 4 — LANTAI LIMA",
-"duration": 313.37,
+"duration": 332.07,
 "lines": [
 [
 "L01",
@@ -203,10 +203,40 @@
 "determined"
 ],
 [
+"L20a",
+"VERNNY",
+270.54,
+273.04,
+"JALAN! Gue tahan pintunya!",
+"GO! I've got the door!",
+"teriak, menahan",
+"angry"
+],
+[
+"L20b",
+"FADIL",
+275.74,
+277.04,
+"Vern! Lepas!",
+"Vern! Let go!",
+"teriak",
+"determined"
+],
+[
+"L20c",
+"FADIL",
+279.36,
+280.46,
+"Turun duluan!",
+"Go on down!",
+"teriak",
+"angry"
+],
+[
 "L21",
 "LEO",
-277.67,
-279.46,
+296.37,
+298.17,
 "Cepat!",
 "Hurry!",
 "berbisik keras",
@@ -215,8 +245,8 @@
 [
 "L22",
 "CYRUS",
-299.37,
-302.62,
+318.07,
+321.32,
 "Edi wow. Hidup juga.",
 "Well, wow. Still alive.",
 "datar",
@@ -225,8 +255,8 @@
 [
 "L23",
 "LEO",
-306.12,
-309.12,
+324.82,
+327.82,
 "...Kita berangkat malam ini.",
 "...We leave tonight.",
 "pelan",
@@ -298,7 +328,7 @@
 "20:25"
 ],
 [
-296.87,
+315.57,
 "20:31"
 ]
 ]
