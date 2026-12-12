@@ -1,80 +1,583 @@
-{"title":"EPISODE 3 — THE ROAD TO THE PORT","duration":240,
-"lines":[
-["L01","AKU",1.0,5.4,"Enam orang. Satu van. Tujuh puluh dua jam.","Six of us. One van. Seventy-two hours.","narasi"],
-["L02","AKU",6.0,10.6,"Sebelum ngomongin jalan keluar... kami harus tahu apa yang kami punya.","Before talking about a way out... we had to know what we had.","narasi"],
-["L03","LEO",11.2,14.4,"Oke, keluarin semua. Semua!","Okay, take it all out. Everything!",""],
-["L04","FADIL",15.0,17.4,"Siap, bos.","Yes, boss.",""],
-["L05","AKU",18.6,22.6,"Pesananku kemarin. Semua tabunganku.","My order from yesterday. All my savings.","narasi"],
-["L06","REY",26.0,29.4,"Ditambah stok gue. Sereal sama susu.","Plus my stash. Cereal and milk.",""],
-["L07","LEO",30.0,34.4,"Punya gue juga. Tuna, kopi, snack. Kopinya jangan disentuh.","Mine too. Tuna, coffee, snacks. Don't touch the coffee.",""],
-["L08","CYRUS",35.0,38.2,"Dan ini, dari gedung kelas. Sama-sama.","And this, from the classroom building. You're welcome.","sarkas"],
-["L09","CHRIS",38.8,45.2,"Air seratus delapan liter. Tiga liter per orang sehari... buat enam orang, cukup enam hari.","108 liters of water. Three liters per person a day... for six people, that's six days.",""],
-["L10","CHRIS",45.8,51.4,"Makanan cukup dua minggu. Masalahnya bukan makanan. Masalahnya air.","Food lasts two weeks. The problem isn't food. It's water.",""],
-["L11","CYRUS",52.8,58.4,"Jalan tol pasti penuh mobil kosong. Kita lewat jalan kecil. Rute A.","The freeway will be full of abandoned cars. We take the small roads. Route A.",""],
-["L12","CHRIS",58.8,63.6,"Berangkat besok subuh. Jam segitu mereka paling lambat.","We leave at dawn tomorrow. That's when they're slowest.",""],
-["L13","AKU",64.2,69.8,"Tapi vannya di parkiran kampus, dan mesinnya berisik. Kita butuh jalur aman ke pintu belakang.","But the van is in the campus lot, and the engine is loud. We need a safe path to the back door.","narasi"],
-["L14","AKU",70.2,74.4,"Jalurnya cuma satu: taman belakang asrama.","There's only one path: the garden behind the dorm.","narasi"],
-["L15","FADIL",75.0,78.0,"Gue di depan. Kayak biasa.","I'm up front. Like always.",""],
-["L16","LEO",78.6,83.4,"Gue jaga dari jendela koridor belakang. HP udah gue cas pakai aki motor, semua delapan puluh persen.","I'll watch from the back corridor window. I charged the phones off a scooter battery, everyone's at 80%.",""],
-["L17","CHRIS",83.8,88.6,"Kalau ketahuan, mundur ke paviliun, terus balik ke pintu belakang. Jangan lari ke parkiran.","If we're spotted, fall back to the pavilion, then the back door. Don't run to the lot.",""],
-["L18","CYRUS",89.0,92.4,"Kepalan tangan, berhenti. Dua ketukan, jalan. Gampang, kan?","Fist means stop. Two taps means go. Easy, right?",""],
-["L19","REY",92.8,95.2,"Ayo.","Let's go.",""],
-["L20","AKU",96.6,100.2,"Taman belakang. Sepi. Terlalu sepi.","The back garden. Quiet. Too quiet.","narasi"],
-["L21","LEO",100.6,104.4,"Lintik... pare, semak di kanan kalian gerak!","Damn it... bro, the bush on your right just moved!","telepon"],
-["L22","CYRUS",115.6,117.8,"...Edi wow.","...Well, wow.","sarkas, speechless"],
-["L23","OJAN",118.8,122.4,"Eh eh eh! Jangan! Gue manusia! Manusia!","Whoa whoa whoa! Don't! I'm human! Human!","panik, berbisik keras"],
-["L24","FADIL",122.8,125.0,"Anjir... lo siapa?","Damn... who are you?",""],
-["L25","OJAN",125.4,130.4,"Ojan, anak lantai tiga. Gue ngumpet di sini dari kemarin... sama satu orang lagi.","Ojan, third floor. I've been hiding here since yesterday... with one more guy.",""],
-["L26","AKU",130.8,134.2,"Dia nunjuk ke arah paviliun.","He pointed toward the pavilion.","narasi"],
-["L27","VERNNY",141.0,145.6,"Ano pa'ng silbi... udahlah. Semuanya udah selesai.","What's the point... forget it. It's all over.","pasrah, pelan"],
-["L28","CYRUS",146.0,148.6,"...Vernny?","...Vernny?",""],
-["L29","VERNNY",150.0,153.2,"Cyrus...? Buhay ka pa?!","Cyrus...? You're still alive?!","kaget"],
-["L30","CYRUS",153.6,157.8,"Sayang banget, ya? Masih hidup. Leo juga.","Disappointing, huh? Still alive. Leo too.","sarkas"],
-["L31","LEO",158.4,162.6,"Vernny! Putangina, pare, lo masih hidup!","Vernny! Holy sh*t, bro, you're alive!","video call"],
-["L32","VERNNY",163.4,167.8,"Gue kira... gue tinggal sendirian.","I thought... I was the only one left.","menahan tangis"],
-["L33","CYRUS",168.2,171.6,"Hindi, pare. Nggak lagi.","No, bro. Not anymore.","pelan, tulus"],
-["L34","VERNNY",172.4,175.6,"Ano'ng plano? Gue ikut.","What's the plan? I'm in.","semangat"],
-["L35","ZEN",178.8,182.4,"Pintu tangga masih aman. Kalengnya belum bunyi.","The stairwell door is holding. The cans haven't rattled.",""],
-["L36","PAZ",182.8,186.6,"Grabe... air kita tinggal dua botol.","Geez... we're down to two bottles of water.",""],
-["L37","PAZ",187.0,190.2,"Gabbi! Sini, lihat!","Gabbi! Come look!",""],
-["L38","GABBI",190.8,194.6,"Itu... cowok-cowok lantai dua?! Mereka masih hidup!","Is that... the second-floor boys?! They're alive!",""],
-["L39","ZEN",195.0,198.0,"Kasih tanda. Sekarang.","Signal them. Now.",""],
-["L40","GABBI",207.4,211.6,"Kami masih di sini... lihat ke atas, please.","We're still here... look up, please.","berbisik"],
-["L41","LEO",212.6,216.6,"Pare! Lantai lima! Jendela ketiga dari kiri!","Bro! Fifth floor! Third window from the left!","telepon"],
-["L42","AKU",217.2,220.6,"Tiga cewek. Masih hidup. Di lantai lima.","Three girls. Still alive. On the fifth floor.","narasi"],
-["L43","CYRUS",221.0,224.2,"Ay, sus. Tambah lagi.","Oh, great. Even more of us.","sarkas"],
-["L44","CHRIS",224.6,229.8,"Diyos ko... sebelas orang. Van muat dua belas. Air cukup tiga hari. Kita jemput mereka.","Oh my God... eleven people. The van seats twelve. Water lasts three days. We go get them.","telepon"],
-["L45","FADIL",230.2,232.2,"Gas.","Let's go.",""]
+{
+"title": "EPISODE 3 — THE ROAD TO THE PORT",
+"duration": 240,
+"lines": [
+[
+"L01",
+"AKU",
+1.0,
+5.4,
+"Enam orang. Satu van. Tujuh puluh dua jam.",
+"Six of us. One van. Seventy-two hours.",
+"narasi"
 ],
-"sfx":[
-[0.5,"Suasana pagi, burung, kota sunyi","Morning ambience, birds, silent city"],
-[11.5,"Tas & kardus dibuka, barang dikeluarkan","Bags and boxes opened, items pulled out"],
-[19.0,"Barang diletakkan satu per satu (berulang sampai 34s)","Items set down one by one (repeat until 34s)"],
-[35.2,"Ransel dibuka resleting","Backpack zipper"],
-[53.0,"Spidol di papan / kertas peta","Marker on map paper"],
-[92.8,"Tangan saling tepuk (siap misi)","Hands tapped together (ready)"],
-[96.0,"Pintu belakang dibuka pelan","Back door opened slowly"],
-[97.0,"Langkah mengendap di rumput (sampai 104s)","Sneaking steps on grass (until 104s)"],
-[100.6,"Getar HP / telepon tersambung","Phone vibrate / call connects"],
-[104.6,"Semak bergoyang","Bush rustles"],
-[105.0,"(POV Ojan) napas tertahan, daun di dekat telinga","(Ojan POV) held breath, leaves near the ear"],
-[110.0,"Semak terbuka, kepala Ojan keluar","Bush parts, Ojan's head pops out"],
-[112.5,"SLOW-MO: Ojan mundur masuk semak (efek melambat)","SLOW-MO: Ojan backs into the bush (slowed effect)"],
-[118.6,"Ojan loncat keluar dari semak","Ojan jumps out of the bush"],
-[134.5,"Langkah ke paviliun","Steps to the pavilion"],
-[140.5,"Hisapan rokok, hembusan asap","Cigarette drag, exhale"],
-[149.5,"Rokok jatuh (slow)","Cigarette drops (slow)"],
-[158.2,"Video call tersambung","Video call connects"],
-[163.0,"Pelukan, tepukan punggung 2x","Hug, two pats on the back"],
-[172.0,"Bungkus rokok diremas","Cigarette pack crushed"],
-[176.0,"Transisi POV (whoosh)","POV transition (whoosh)"],
-[178.5,"Kaleng di tali bergoyang pelan","Cans on the string clink softly"],
-[188.0,"Langkah ke jendela, gorden disibak","Steps to the window, curtain pulled"],
-[198.5,"Kilau cermin (ting) berulang sampai 203s","Mirror glint (ting), repeat until 203s"],
-[203.5,"Kertas ditempel di kaca, selotip","Paper taped to the glass"],
-[212.0,"Transisi POV balik (whoosh)","POV transition back (whoosh)"],
-[214.0,"Kilau cermin dari atas","Mirror glint from above"],
-[232.0,"Stinger penutup","Closing stinger"]
+[
+"L02",
+"AKU",
+6.0,
+10.6,
+"Sebelum ngomongin jalan keluar... kami harus tahu apa yang kami punya.",
+"Before talking about a way out... we had to know what we had.",
+"narasi"
 ],
-"clock":[[0,"06:40"],[18,"06:52"],[52,"07:30"],[96,"10:05"],[140,"10:21"],[176,"10:24"],[212,"10:31"]]
+[
+"L03",
+"LEO",
+11.2,
+14.4,
+"Oke, keluarin semua. Semua!",
+"Okay, take it all out. Everything!",
+""
+],
+[
+"L04",
+"FADIL",
+15.0,
+17.4,
+"Siap, bos.",
+"Yes, boss.",
+""
+],
+[
+"L05",
+"AKU",
+18.6,
+22.6,
+"Pesananku kemarin. Semua tabunganku.",
+"My order from yesterday. All my savings.",
+"narasi"
+],
+[
+"L06",
+"REY",
+26.0,
+29.4,
+"Ditambah stok gue. Sereal sama susu.",
+"Plus my stash. Cereal and milk.",
+""
+],
+[
+"L07",
+"LEO",
+30.0,
+34.4,
+"Punya gue juga. Tuna, kopi, snack. Kopinya jangan disentuh.",
+"Mine too. Tuna, coffee, snacks. Don't touch the coffee.",
+""
+],
+[
+"L08",
+"CYRUS",
+35.0,
+38.2,
+"Dan ini, dari gedung kelas. Sama-sama.",
+"And this, from the classroom building. You're welcome.",
+"sarkas"
+],
+[
+"L09",
+"CHRIS",
+38.8,
+45.2,
+"Air seratus delapan liter. Tiga liter per orang sehari... buat enam orang, cukup enam hari.",
+"108 liters of water. Three liters per person a day... for six people, that's six days.",
+""
+],
+[
+"L10",
+"CHRIS",
+45.8,
+51.4,
+"Makanan cukup dua minggu. Masalahnya bukan makanan. Masalahnya air.",
+"Food lasts two weeks. The problem isn't food. It's water.",
+""
+],
+[
+"L11",
+"CYRUS",
+52.8,
+58.4,
+"Jalan tol pasti penuh mobil kosong. Kita lewat jalan kecil. Rute A.",
+"The freeway will be full of abandoned cars. We take the small roads. Route A.",
+""
+],
+[
+"L12",
+"CHRIS",
+58.8,
+63.6,
+"Berangkat besok subuh. Jam segitu mereka paling lambat.",
+"We leave at dawn tomorrow. That's when they're slowest.",
+""
+],
+[
+"L13",
+"AKU",
+64.2,
+69.8,
+"Tapi vannya di parkiran kampus, dan mesinnya berisik. Kita butuh jalur aman ke pintu belakang.",
+"But the van is in the campus lot, and the engine is loud. We need a safe path to the back door.",
+"narasi"
+],
+[
+"L14",
+"AKU",
+70.2,
+74.4,
+"Jalurnya cuma satu: taman belakang asrama.",
+"There's only one path: the garden behind the dorm.",
+"narasi"
+],
+[
+"L15",
+"FADIL",
+75.0,
+78.0,
+"Gue di depan. Kayak biasa.",
+"I'm up front. Like always.",
+""
+],
+[
+"L16",
+"LEO",
+78.6,
+83.4,
+"Gue jaga dari jendela koridor belakang. HP udah gue cas pakai aki motor, semua delapan puluh persen.",
+"I'll watch from the back corridor window. I charged the phones off a scooter battery, everyone's at 80%.",
+""
+],
+[
+"L17",
+"CHRIS",
+83.8,
+88.6,
+"Kalau ketahuan, mundur ke paviliun, terus balik ke pintu belakang. Jangan lari ke parkiran.",
+"If we're spotted, fall back to the pavilion, then the back door. Don't run to the lot.",
+""
+],
+[
+"L18",
+"CYRUS",
+89.0,
+92.4,
+"Kepalan tangan, berhenti. Dua ketukan, jalan. Gampang, kan?",
+"Fist means stop. Two taps means go. Easy, right?",
+""
+],
+[
+"L19",
+"REY",
+92.8,
+95.2,
+"Ayo.",
+"Let's go.",
+""
+],
+[
+"L20",
+"AKU",
+96.6,
+100.2,
+"Taman belakang. Sepi. Terlalu sepi.",
+"The back garden. Quiet. Too quiet.",
+"narasi"
+],
+[
+"L21",
+"LEO",
+100.6,
+104.4,
+"Lintik... pare, semak di kanan kalian gerak!",
+"Damn it... bro, the bush on your right just moved!",
+"telepon"
+],
+[
+"L22",
+"CYRUS",
+115.6,
+117.8,
+"...Edi wow.",
+"...Well, wow.",
+"sarkas, speechless"
+],
+[
+"L23",
+"OJAN",
+118.8,
+122.4,
+"Eh eh eh! Jangan! Gue manusia! Manusia!",
+"Whoa whoa whoa! Don't! I'm human! Human!",
+"panik, berbisik keras"
+],
+[
+"L24",
+"FADIL",
+122.8,
+125.0,
+"Anjir... lo siapa?",
+"Damn... who are you?",
+""
+],
+[
+"L25",
+"OJAN",
+125.4,
+130.4,
+"Ojan, anak lantai tiga. Gue ngumpet di sini dari kemarin... sama satu orang lagi.",
+"Ojan, third floor. I've been hiding here since yesterday... with one more guy.",
+""
+],
+[
+"L26",
+"AKU",
+130.8,
+134.2,
+"Dia nunjuk ke arah paviliun.",
+"He pointed toward the pavilion.",
+"narasi"
+],
+[
+"L27",
+"VERNNY",
+141.0,
+145.6,
+"Ano pa'ng silbi... udahlah. Semuanya udah selesai.",
+"What's the point... forget it. It's all over.",
+"pasrah, pelan"
+],
+[
+"L28",
+"CYRUS",
+146.0,
+148.6,
+"...Vernny?",
+"...Vernny?",
+""
+],
+[
+"L29",
+"VERNNY",
+150.0,
+153.2,
+"Cyrus...? Buhay ka pa?!",
+"Cyrus...? You're still alive?!",
+"kaget"
+],
+[
+"L30",
+"CYRUS",
+153.6,
+157.8,
+"Sayang banget, ya? Masih hidup. Leo juga.",
+"Disappointing, huh? Still alive. Leo too.",
+"sarkas"
+],
+[
+"L31",
+"LEO",
+158.4,
+162.6,
+"Vernny! Putangina, pare, lo masih hidup!",
+"Vernny! Holy sh*t, bro, you're alive!",
+"video call"
+],
+[
+"L32",
+"VERNNY",
+163.4,
+167.8,
+"Gue kira... gue tinggal sendirian.",
+"I thought... I was the only one left.",
+"menahan tangis"
+],
+[
+"L33",
+"CYRUS",
+168.2,
+171.6,
+"Hindi, pare. Nggak lagi.",
+"No, bro. Not anymore.",
+"pelan, tulus"
+],
+[
+"L34",
+"VERNNY",
+172.4,
+175.6,
+"Ano'ng plano? Gue ikut.",
+"What's the plan? I'm in.",
+"semangat"
+],
+[
+"L35",
+"ZEE",
+178.8,
+182.4,
+"Pintu tangga masih aman. Kalengnya belum bunyi.",
+"The stairwell door is holding. The cans haven't rattled.",
+""
+],
+[
+"L36",
+"PAZ",
+182.8,
+186.6,
+"Grabe... air kita tinggal dua botol.",
+"Geez... we're down to two bottles of water.",
+""
+],
+[
+"L37",
+"PAZ",
+187.0,
+190.2,
+"Gabbi! Sini, lihat!",
+"Gabbi! Come look!",
+""
+],
+[
+"L38",
+"GABBI",
+190.8,
+194.6,
+"Itu... cowok-cowok lantai dua?! Mereka masih hidup!",
+"Is that... the second-floor boys?! They're alive!",
+""
+],
+[
+"L39",
+"ZEE",
+195.0,
+198.0,
+"Kasih tanda. Sekarang.",
+"Signal them. Now.",
+""
+],
+[
+"L40",
+"GABBI",
+207.4,
+211.6,
+"Kami masih di sini... lihat ke atas, please.",
+"We're still here... look up, please.",
+"berbisik"
+],
+[
+"L41",
+"LEO",
+212.6,
+216.6,
+"Pare! Lantai lima! Jendela ketiga dari kiri!",
+"Bro! Fifth floor! Third window from the left!",
+"telepon"
+],
+[
+"L42",
+"AKU",
+217.2,
+220.6,
+"Tiga cewek. Masih hidup. Di lantai lima.",
+"Three girls. Still alive. On the fifth floor.",
+"narasi"
+],
+[
+"L43",
+"CYRUS",
+221.0,
+224.2,
+"Ay, sus. Tambah lagi.",
+"Oh, great. Even more of us.",
+"sarkas"
+],
+[
+"L44",
+"CHRIS",
+224.6,
+229.8,
+"Diyos ko... sebelas orang. Van muat dua belas. Air cukup tiga hari. Kita jemput mereka.",
+"Oh my God... eleven people. The van seats twelve. Water lasts three days. We go get them.",
+"telepon"
+],
+[
+"L45",
+"FADIL",
+230.2,
+232.2,
+"Gas.",
+"Let's go.",
+""
+]
+],
+"sfx": [
+[
+0.5,
+"Suasana pagi, burung, kota sunyi",
+"Morning ambience, birds, silent city"
+],
+[
+11.5,
+"Tas & kardus dibuka, barang dikeluarkan",
+"Bags and boxes opened, items pulled out"
+],
+[
+19.0,
+"Barang diletakkan satu per satu (berulang sampai 34s)",
+"Items set down one by one (repeat until 34s)"
+],
+[
+35.2,
+"Ransel dibuka resleting",
+"Backpack zipper"
+],
+[
+53.0,
+"Spidol di papan / kertas peta",
+"Marker on map paper"
+],
+[
+92.8,
+"Tangan saling tepuk (siap misi)",
+"Hands tapped together (ready)"
+],
+[
+96.0,
+"Pintu belakang dibuka pelan",
+"Back door opened slowly"
+],
+[
+97.0,
+"Langkah mengendap di rumput (sampai 104s)",
+"Sneaking steps on grass (until 104s)"
+],
+[
+100.6,
+"Getar HP / telepon tersambung",
+"Phone vibrate / call connects"
+],
+[
+104.6,
+"Semak bergoyang",
+"Bush rustles"
+],
+[
+105.0,
+"(POV Ojan) napas tertahan, daun di dekat telinga",
+"(Ojan POV) held breath, leaves near the ear"
+],
+[
+110.0,
+"Semak terbuka, kepala Ojan keluar",
+"Bush parts, Ojan's head pops out"
+],
+[
+112.5,
+"SLOW-MO: Ojan mundur masuk semak (efek melambat)",
+"SLOW-MO: Ojan backs into the bush (slowed effect)"
+],
+[
+118.6,
+"Ojan loncat keluar dari semak",
+"Ojan jumps out of the bush"
+],
+[
+134.5,
+"Langkah ke paviliun",
+"Steps to the pavilion"
+],
+[
+140.5,
+"Hisapan rokok, hembusan asap",
+"Cigarette drag, exhale"
+],
+[
+149.5,
+"Rokok jatuh (slow)",
+"Cigarette drops (slow)"
+],
+[
+158.2,
+"Video call tersambung",
+"Video call connects"
+],
+[
+163.0,
+"Pelukan, tepukan punggung 2x",
+"Hug, two pats on the back"
+],
+[
+172.0,
+"Bungkus rokok diremas",
+"Cigarette pack crushed"
+],
+[
+176.0,
+"Transisi POV (whoosh)",
+"POV transition (whoosh)"
+],
+[
+178.5,
+"Kaleng di tali bergoyang pelan",
+"Cans on the string clink softly"
+],
+[
+188.0,
+"Langkah ke jendela, gorden disibak",
+"Steps to the window, curtain pulled"
+],
+[
+198.5,
+"Kilau cermin (ting) berulang sampai 203s",
+"Mirror glint (ting), repeat until 203s"
+],
+[
+203.5,
+"Kertas ditempel di kaca, selotip",
+"Paper taped to the glass"
+],
+[
+212.0,
+"Transisi POV balik (whoosh)",
+"POV transition back (whoosh)"
+],
+[
+214.0,
+"Kilau cermin dari atas",
+"Mirror glint from above"
+],
+[
+232.0,
+"Stinger penutup",
+"Closing stinger"
+]
+],
+"clock": [
+[
+0,
+"06:40"
+],
+[
+18,
+"06:52"
+],
+[
+52,
+"07:30"
+],
+[
+96,
+"10:05"
+],
+[
+140,
+"10:21"
+],
+[
+176,
+"10:24"
+],
+[
+212,
+"10:31"
+]
+]
 }
