@@ -53,10 +53,10 @@ input[type=range]{width:90px}
 <footer><button id="btnPrev">▶ Putar semua</button><button id="btnSend" class="ok">📦 Kirim ke Claude</button></footer>
 <script>
 const $ = s => document.querySelector(s); const V = $('#v');
-const COL = {AKU:'#7bd88f',REY:'#ff6b5e',LEO:'#5aa9ff',FADIL:'#c3d36a',CHRIS:'#46c49a',CYRUS:'#b48cff',VERNNY:'#f2a65a',OJAN:'#d9c26a',PAZ:'#c58cff',ZEE:'#ff8a7a',GABBI:'#ff9ec4'};
+const COL = {AKU:'#7bd88f',REY:'#ff6b5e',LEO:'#5aa9ff',FADIL:'#c3d36a',CHRIS:'#46c49a',CYRUS:'#b48cff',VERNNY:'#f2a65a',OJAN:'#d9c26a',PAZ:'#c58cff',ZEE:'#ff8a7a',GABBI:'#ff9ec4',JABO:'#e0605a',RUSSEL:'#9fb3c8',CARL:'#a3b86a',ALBERT:'#ffc94a'};
 let S = null, tab = 'L', filt = new URLSearchParams(location.search).get('char') || 'SEMUA', takes = {}, stream = null, rec = null, recBusy = false, AC = null, bufCache = {};
 // ---------- IndexedDB ----------
-const EP = (new URLSearchParams(location.search).get('ep') || '4').replace(/[^0-9]/g, '') || '4';
+const EP = (new URLSearchParams(location.search).get('ep') || '5').replace(/[^0-9]/g, '') || '5';
 const EPF = EP === '3' ? { script: 'script.json', proxy: 'ep3_proxy.mp4', bed: 'music_bed_ep3.mp3' } : { script: `script_ep${EP}.json`, proxy: `ep${EP}_proxy.mp4`, bed: `bed_ep${EP}.mp3` };
 document.getElementById('v').src = EPF.proxy + '?v=4';
 const DBN = 'lt-studio-ep' + EP; let db;
@@ -143,7 +143,7 @@ $('#btnSend').onclick = async () => { const ks = Object.keys(takes); if (!ks.len
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => alert('ZIP sudah diunduh: ' + name + '\nLampirkan file ini di chat Claude.'), 300); };
 $('#btnPrev').onclick = () => playAll();
 ['L', 'S', 'P'].forEach(k => $('#tab' + k).onclick = () => { tab = k; ['L', 'S', 'P'].forEach(x => $('#tab' + x).classList.toggle('on', x === k)); render(); });
-(async () => { await idb(); S = await (await fetch(EPF.script + '?v=4')).json(); $('#epname').innerHTML = '• ' + S.title + ` <a href="?ep=${EP === '3' ? 4 : 3}" style="color:#ffd60a;font-size:.8em;margin-left:8px">→ EP${EP === '3' ? 4 : 3}</a>`; takes = await all(); render(); })();
+(async () => { await idb(); S = await (await fetch(EPF.script + '?v=4')).json(); $('#epname').innerHTML = '• ' + S.title + ' ' + ['3', '4', '5'].filter(e => e !== EP).map(e => `<a href="?ep=${e}" style="color:#ffd60a;font-size:.8em;margin-left:8px">EP${e}</a>`).join(''); takes = await all(); render(); })();
 </script>
 </body>
 </html>
